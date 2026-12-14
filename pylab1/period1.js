@@ -1,4 +1,5 @@
 // الفترة الحالية للطالبات فقط (المعلمة في #teacher ترى كل شيء). للإلغاء: احذفي سطر period1.js من index.html
+window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلقائيًا عند دخول المحطة (لا فيلم ولا افتتاحية)؛ زر «🎬 الأفلام» يبقى
 (function () {
   if (['#teacher', '#students', '#wheel', '#teams', '#board', '#films'].includes(location.hash)) return;
   const SHOW = { a1: 1, af: 1, a2: 1, cy: 1, ae: 1 };              // البطاقات الظاهرة
