@@ -20,4 +20,7 @@ window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلق�
     const a = (LESSONS.find(L => L.id === id) || { acts: [] }).acts.find(x => x.t === 'ifplay');
     if (a) { a.stages = a.stages.slice(0, 3); a.title = a.title.replace('عشر مراحل', 'ثلاث مراحل'); a.step = 'ثلاث مراحل'; }
   });
+  const r2 = (LESSONS.find(L => L.id === 't2') || { acts: [] }).acts.find(a => a.t === 'run'); // جملة if: مثال ١ و٢ فقط
+  if (r2) r2.items.forEach(it => { if (!/^مثال [١٢]:/.test(it.h)) it.hide = 1; });
+  LESSONS.forEach(L => L.acts.forEach(a => { if (a.t === 'run') a.paged = 1; })); // كل كود في صفحة
 })();

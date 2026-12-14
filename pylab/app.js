@@ -54,7 +54,7 @@ const got = (lid, ai, k) => (S.p[lid]?.[ai]?.it || {})[k];
 function maxOf(a) {
   switch (a.t) {
     case 'comic': return a.q ? 10 : 0;
-    case 'run': return a.items.length * 2 + a.items.filter(i => i.predict).length * 3;
+    case 'run': { const v = a.items.filter(i => !i.hide); return v.length * 2 + v.filter(i => i.predict).length * 3; }
     case 'traffic': return a.show.length * 10 + a.opinion.length * 5 + a.move.length * 10;
     case 'tpr': return ((a.thumbs || []).length + (a.conf || []).length) * 10;
     case 'mission': return a.missions.length * 10 + 20;
@@ -65,7 +65,7 @@ function maxOf(a) {
     case 'explore': return a.targets.length * 5;
     case 'story': return a.steps.filter(s => s.ask).length * 5 + 10;
     case 'tools': return a.missions.length * 5;
-    case 'turtlepad': return 30;
+    case 'turtlepad': return a.only ? a.only.length * 5 : 30;
     case 'robopad': return 35;
     case 'ifplay': return a.stages.length * 10;
     case 'rush': return a.items.length * 5;
@@ -289,9 +289,13 @@ R.comic = ({ a, body, rec, got }) => {
   if (a.q) mcq($('#cq', body), a.q, { key: 'q', ctx: { rec, got }, onDone: () => { const k = a.q.o[a.q.a]; const b = $('#blank'); if (b) b.textContent = '«' + k + '»'; } });
 };
 
-R.run = ({ a, body, rec, got }) => {
+R.run = ctx => {
+  const { a, body, rec, got } = ctx;
+  let vn = 0; const tot = a.items.filter(i => !i.hide).length, pg = Math.min(a._pg || 0, tot - 1);
   a.items.forEach((it, k) => {
-    const sec = h(`<div style="margin:0 0 22px"><h3 style="margin:0 0 6px;font-size:17px">${ar(k + 1)}. ${esc(it.h)} <span class="mute" style="font-size:12px;font-weight:400">ص${it.p}</span></h3><div class="pr"></div><div class="ed"></div>${it.note ? `<div class="fb info">💡 ${esc(it.note)}</div>` : ''}</div>`);
+    if (it.hide) return; vn++;
+    if (a.paged && vn !== pg + 1) return; // كل كود في صفحة
+    const sec = h(`<div style="margin:0 0 22px"><h3 style="margin:0 0 6px;font-size:17px">${ar(vn)}. ${esc(it.h)} <span class="mute" style="font-size:12px;font-weight:400">ص${it.p}</span></h3><div class="pr"></div><div class="ed"></div>${it.note ? `<div class="fb info">💡 ${esc(it.note)}</div>` : ''}</div>`);
     body.appendChild(sec);
     let ed;
     const mk = () => { ed = ide($('.ed', sec), it.code, { files: a.files, onRun: (r) => { if (rec('r' + k, 2)) toast('+٢ ⭐ جرّبتِ الكود'); } }); };
@@ -300,6 +304,12 @@ R.run = ({ a, body, rec, got }) => {
       mcq($('.pr', sec), { ...it.predict, q: '🔮 ' + it.predict.q, code: it.code }, { key: 'p' + k, ctx: { rec, got }, pts: 3, retry: 0, mono: 1, onDone: () => { lock.remove(); mk(); } });
     } else { if (it.predict) mcq($('.pr', sec), { ...it.predict, q: '🔮 ' + it.predict.q }, { key: 'p' + k, ctx: { rec, got }, mono: 1 }); mk(); }
   });
+  if (a.paged && tot > 1) {
+    const nv = h(`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><button class="btn ghost" ${pg ? '' : 'disabled'}>→ المثال السابق</button><b class="mute">مثال ${ar(pg + 1)} من ${ar(tot)}</b><button class="btn" ${pg < tot - 1 ? '' : 'disabled'}>المثال التالي ←</button></div>`);
+    body.appendChild(nv);
+    const bs = nv.querySelectorAll('button'), turn = d => { a._pg = pg + d; body.innerHTML = ''; R.run(ctx); const c = body.closest('.card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    bs[0].onclick = () => turn(-1); bs[1].onclick = () => turn(1);
+  }
 };
 
 const GEST = {

@@ -100,6 +100,7 @@ function turtlePad({ a, body, rec, got }) {
     { g: 'غيّري اللون، ثم ارسمي دائرة.', ok: s => s.log.some(e => e.k === 'circle' && e.c !== 'black') },
     { g: 'اكتبي نصًا بالأمر write.', ok: s => s.log.some(e => e.k === 'write') },
   ];
+  const USE = a.only || MIS.map((_, i) => i);
   function closed(s, n, ang) {
     const L = s.log; let fds = 0, i = L.length - 1, len = null;
     for (; i >= 0 && fds < n; i--) { const e = L[i]; if (e.k === 'fd') { if (!e.pen || (len != null && Math.abs(e.d - len) > 1)) return false; len = e.d; fds++; } else if (e.k === 'turn') { if (Math.abs(Math.abs(e.a) - ang) > 0.5) return false; } else return false; }
@@ -133,14 +134,14 @@ function turtlePad({ a, body, rec, got }) {
     x.beginPath(); x.ellipse(18, 0, 6, 5, 0, 0, 7); x.fill(); x.fillStyle = S.c === 'black' ? '#2E7D32' : S.c; x.beginPath(); x.ellipse(0, 0, 14, 11, 0, 0, 7); x.fill(); x.strokeStyle = '#1B4D1E'; x.lineWidth = 1.5; x.stroke();
     if (!S.pen) { x.fillStyle = '#fff'; x.font = '12px sans-serif'; x.fillText('✋', -6, 4); }
     x.restore();
-    const k = MIS.findIndex((_, i) => !got('m' + i));
-    $('#tm', body).innerHTML = k < 0 ? '<b>🏆 أنجزتِ كل مهمات السلحفاة! ارسمي بحرية.</b>' : `<b>المهمة ${ar(k + 1)} من ${ar(MIS.length)}:</b> ${rich(MIS[k].g)}`;
+    const k = USE.find(i => !got('m' + i)) ?? -1;
+    $('#tm', body).innerHTML = k < 0 ? '<b>🏆 أنجزتِ كل مهمات السلحفاة! ارسمي بحرية.</b>' : `<b>المهمة ${ar(USE.indexOf(k) + 1)} من ${ar(USE.length)}:</b> ${rich(MIS[k].g)}`;
     $('#lg', body).innerHTML = S.code.map(l => `<div>${esc(l)}</div>`).join('');
   };
   $$('.tool[data-i]', body).forEach(b => b.onclick = () => {
     const c = B[+b.dataset.i]; c[2](); S.code.push('t.' + c[0]); beep(1);
-    const k = MIS.findIndex((_, i) => !got('m' + i));
-    if (k >= 0 && MIS[k].ok(S)) { rec('m' + k, 5, { tries: 0 }); toast('✔ مهمة منجزة +٥ ⭐'); if (MIS.every((_, i) => got('m' + i))) confetti(); }
+    const k = USE.find(i => !got('m' + i)) ?? -1;
+    if (k >= 0 && MIS[k].ok(S)) { rec('m' + k, 5, { tries: 0 }); toast('✔ مهمة منجزة +٥ ⭐'); if (USE.every(i => got('m' + i))) confetti(); }
     draw();
   });
   $('#rs', body).onclick = () => { reset(); draw(); };
