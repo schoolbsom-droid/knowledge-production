@@ -153,7 +153,6 @@ function bar() {
   ${TEACHER ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('teach')">📖 الشرح</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('board')">🎯 لوحة التحدي</button>${typeof vWheel === 'function' ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('wheel')">🎡 العجلة</button><button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('teams')">👥 الفرق</button>` : ''}${typeof vFilms === 'function' ? `<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('films')">🎬 الأفلام</button>` : ''}<button class="chip" style="border:0;cursor:pointer;color:#fff" onclick="go('students')">👩‍🎓 الطالبات</button>` : ''}
   <a class="chip" href="../esp32/g1.html" title="مغامرة المنارة: برمجي الليد على لوحة ESP32" style="text-decoration:none;color:#fff;background:#ff8c1a">💡 مغامرة المنارة</a>
   ${u ? `<button class="iconbtn" title="الخريطة" onclick="go('map')">${icon('home')}</button>` : ''}
-  <button class="iconbtn" title="الوضع الليلي" onclick="theme()">${icon('moon')}</button>
   ${u ? `<button class="iconbtn" title="خروج" onclick="logout()">${icon('out')}</button>` : ''}`;
   paintXP();
 }
@@ -610,7 +609,7 @@ function countdown(sec) {
 }
 
 /* ---------- البدء ---------- */
-try { const th = localStorage.getItem('pylab-theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+document.documentElement.dataset.theme = 'light'; // الوضع الفاتح دائمًا (لا شاشة سوداء) 2026-12-14
 if (S.user && !S.user.sid) S.user = null; // دخول قديم باسم مكتوب: تعيد الاختيار من القائمة
 if (S.user && !TEACHER) sync(true);
 go(TEACHER ? ({ '#students': 'students', '#wheel': 'wheel', '#teams': 'teams', '#board': 'board', '#films': 'films' })[location.hash] || 'teach' : S.user ? 'map' : 'login');
