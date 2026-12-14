@@ -100,7 +100,7 @@ function turtlePad({ a, body, rec, got }) {
     { g: 'غيّري اللون، ثم ارسمي دائرة.', ok: s => s.log.some(e => e.k === 'circle' && e.c !== 'black') },
     { g: 'اكتبي نصًا بالأمر write.', ok: s => s.log.some(e => e.k === 'write') },
   ];
-  const USE = a.only || MIS.map((_, i) => i);
+  const USE = (a.only || MIS.map((_, i) => i)).filter(i => !(a.subs && a.subs[i] && a.subs[i].hide));
   function closed(s, n, ang) {
     const L = s.log; let fds = 0, i = L.length - 1, len = null;
     for (; i >= 0 && fds < n; i--) { const e = L[i]; if (e.k === 'fd') { if (!e.pen || (len != null && Math.abs(e.d - len) > 1)) return false; len = e.d; fds++; } else if (e.k === 'turn') { if (Math.abs(Math.abs(e.a) - ang) > 0.5) return false; } else return false; }
@@ -148,3 +148,7 @@ function turtlePad({ a, body, rec, got }) {
   a.missions = MIS.map(m => ({ goal: m.g }));
   draw();
 }
+
+// قائمة المهمات لصفحة «ما يظهر للطالبات» (كل مهمة عنصر يُختار)
+const TURTLE_GOALS = ['خط طوله 100', 'المربع (90 درجة × 4)', 'المثلث (120 درجة × 3)', 'رفع القلم والتحرك بلا رسم', 'تغيير اللون ورسم دائرة', 'كتابة نص بـ write'];
+LESSONS.forEach(L => L.acts.forEach(a => { if (a.t === 'turtlepad' && !a.subs) a.subs = TURTLE_GOALS.map(g => ({ g })); }));

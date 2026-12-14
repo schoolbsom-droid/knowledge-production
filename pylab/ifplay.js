@@ -2,22 +2,23 @@
 'use strict';
 function ifPlay({ a, body, rec, got }) {
   const ST = a.stages, solo = a.only != null; let cur = a.only ?? 0;
+  const VIS = ST.map((_, j) => j).filter(j => !ST[j].hide), pos = j => VIS.indexOf(j) + 1; // المراحل الظاهرة فقط
   const done = j => got('k' + j);
   const stars = j => { const g = done(j); return g ? (g.d?.stars || 3) : 0; };
   const fst = n => `<span class="fst">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
   body.innerHTML = `${solo ? '' : `<div class="flv"><b>🗺️ خريطة المراحل: كل مرحلة مهارة في كتابة الكود</b><span class="chip" id="ftot"></span></div><div class="fex"></div>`}<div id="ix"></div>`;
   const paintTiles = () => {
     const box = $('.fex', body); if (!box) return; let tot = 0;
-    box.innerHTML = ST.map((s, j) => { const st = stars(j); tot += st;
-      return `<button data-i="${j}" class="${j === cur ? 'on ' : ''}${done(j) ? 'done' : ''}"><span>${s.icon}</span><b>${ar(j + 1)}</b><small>${esc(s.title)}</small><em>${s.i} ${esc(s.n)}</em>${fst(st)}</button>`; }).join('');
+    box.innerHTML = ST.map((s, j) => { if (s.hide) return ''; const st = stars(j); tot += st;
+      return `<button data-i="${j}" class="${j === cur ? 'on ' : ''}${done(j) ? 'done' : ''}"><span>${s.icon}</span><b>${ar(pos(j))}</b><small>${esc(s.title)}</small><em>${s.i} ${esc(s.n)}</em>${fst(st)}</button>`; }).join('');
     $$('button', box).forEach(b => b.onclick = () => { open(+b.dataset.i); $('#ix', body).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    $('#ftot', body).innerHTML = `★ ${ar(tot)} / ${ar(ST.length * 3)}`;
+    $('#ftot', body).innerHTML = `★ ${ar(tot)} / ${ar(VIS.length * 3)}`;
   };
   const codeHTML = (lines, cls = '') => `<div class="icode ${cls}">${lines.map((l, k) => `<div class="ln" data-l="${k}">${esc(l) || ' '}</div>`).join('')}</div>`;
 
   const open = i => {
     cur = i; paintTiles(); const s = ST[i], host = $('#ix', body);
-    host.innerHTML = `<div class="fxh"><span class="ficon">${s.icon}</span><div><b>المرحلة ${ar(i + 1)}: ${esc(s.title)}</b>${s.src ? ` <span class="badge wait">${esc(s.src)}</span>` : ''}</div></div>
+    host.innerHTML = `<div class="fxh"><span class="ficon">${s.icon}</span><div><b>المرحلة ${ar(pos(i) || i + 1)}: ${esc(s.title)}</b>${s.src ? ` <span class="badge wait">${esc(s.src)}</span>` : ''}</div></div>
     <div class="fms" id="ims"><span class="fmsi">${s.i}</span><div class="fmst"><b>مهارة المرحلة: ${esc(s.n)}</b><div id="imt">${s.task}</div></div><span id="istar"></span></div>
     <div id="iw" style="margin-top:10px"></div><div id="if"></div>`;
     const W = $('#iw', host), F = $('#if', host);
@@ -29,9 +30,9 @@ function ifPlay({ a, body, rec, got }) {
       F.innerHTML = `<div class="fb ok">✔ ${msg || 'أحسنتِ!'}</div>`;
       if (won) return; won = true; const st = tries === 0 ? 3 : tries <= 2 ? 2 : 1; beep(1);
       if (rec('k' + i, [0, 5, 7, 10][st], { tries, stars: st })) toast(`${'★'.repeat(st)} أتممتِ مرحلة «${s.title}»`);
-      $('#imt', host).innerHTML = `<b style="color:var(--g)">✔ أتممتِ مهمة المرحلة!</b>${!solo && i < ST.length - 1 ? ' <span class="mute">انتقلي إلى المرحلة التالية من الخريطة.</span>' : ''}`;
+      $('#imt', host).innerHTML = `<b style="color:var(--g)">✔ أتممتِ مهمة المرحلة!</b>${!solo && pos(i) < VIS.length ? ' <span class="mute">انتقلي إلى المرحلة التالية من الخريطة.</span>' : ''}`;
       paintStar(); paintTiles();
-      if (!solo && ST.every((_, j) => done(j))) { confetti(); toast('🏆 لقبكِ الآن: كاتبة الشروط الماهرة'); }
+      if (!solo && VIS.every(j => done(j))) { confetti(); toast('🏆 لقبكِ الآن: كاتبة الشروط الماهرة'); }
     };
     const rounds = (list, one) => { let r = 0; const nx = () => { if (r >= list.length) return; const box = h(`<div class="iround"></div>`); W.innerHTML = list.length > 1 ? `<div class="mute" style="font-size:13px;margin-bottom:4px">الجولة ${ar(r + 1)} من ${ar(list.length)}</div>` : ''; W.appendChild(box); one(list[r], box, () => { r++; if (r >= list.length) return true; setTimeout(nx, 900); return false; }); }; nx(); };
 
@@ -134,5 +135,5 @@ function ifPlay({ a, body, rec, got }) {
     paintStar();
     if (won && s.k !== 'write') $('#imt', host).innerHTML = `<b style="color:var(--g)">✔ أتممتِ هذه المرحلة.</b> يمكنكِ إعادتها للتدريب.`;
   };
-  open(solo ? cur : Math.max(0, ST.findIndex((_, j) => !done(j))));
+  open(solo ? cur : (VIS.find(j => !done(j)) ?? VIS[0] ?? 0));
 }

@@ -15,13 +15,13 @@ const okAns = (it, v) => (it.ans || []).some(a => normA(a) === normA(v));
 
 /* ---------- ١) تحدي 30 ثانية ---------- */
 function rushAct({ a, body, rec, got }) {
-  const SEC = a.sec || 30, N = a.items.length; let i = 0, score = 0, timer = null;
+  const SEC = a.sec || 30, V = a.items.map((_, k) => k).filter(k => !a.items[k].hide), N = V.length; let i = 0, score = 0, timer = null;
   const start = () => { i = 0; score = 0; ask(); };
   body.innerHTML = `<div class="rush"><div class="rhead"><span class="rbadge">⏱ ${ar(SEC)} ثانية</span><b>${ar(N)} أسئلة سريعة. لكل سؤال ${ar(SEC)} ثانية.</b><span class="mute">الإجابة الصحيحة تكسب النقاط مهما كان وقتها، فلا تستعجلي على حساب الدقة.</span></div><div id="rz"></div></div>`;
   const Z = $('#rz', body);
   const intro = () => { Z.innerHTML = `<div style="text-align:center;padding:16px"><div class="rbig">⏱</div><button class="btn plum" id="rgo">ابدئي التحدي</button></div>`; $('#rgo', Z).onclick = start; };
   const ask = () => {
-    clearInterval(timer); if (i >= N) return end(); const it = a.items[i], key = 'r' + i; let left = SEC, over = false;
+    clearInterval(timer); if (i >= N) return end(); const it = a.items[V[i]], key = 'r' + V[i]; let left = SEC, over = false;
     Z.innerHTML = `<div class="rtop"><span>السؤال ${ar(i + 1)} من ${ar(N)}</span><span class="rclock" id="rc">${ar(left)}</span></div><div class="rbar"><i id="rb"></i></div>
     <div class="q"><div class="qt">${rich(it.q)}</div>${it.code ? `<pre class="mono codeblk">${esc(it.code)}</pre>` : ''}${it.o ? `<div class="opts">${optBtns(it.o, 'opt', it.mono)}</div>` : `<div class="row"><input class="in mono" id="ri" autocomplete="off" spellcheck="false" style="flex:1;min-width:140px" placeholder="اكتبي الإجابة"><button class="btn g" id="rk">✔</button></div>`}<div class="fbw"></div></div><div class="row" style="justify-content:center"><button class="btn" id="rn" hidden>التالي ←</button></div>`;
     const fin = (ok, msg) => { if (over) return; over = true; clearInterval(timer); if (ok) { score++; beep(1); rec(key, 5, { t: SEC - left }); } else beep(0);
@@ -31,7 +31,7 @@ function rushAct({ a, body, rec, got }) {
     else { const go_ = () => { const v = $('#ri', Z).value; if (!v.trim()) return; fin(okAns(it, v), okAns(it, v) ? '✔ صحيح!' : '✘ ليست هذه.'); }; $('#rk', Z).onclick = go_; $('#ri', Z).onkeydown = e => { if (e.key === 'Enter') go_(); }; $('#ri', Z).focus(); }
     timer = setInterval(() => { left--; const c = $('#rc', Z), b = $('#rb', Z); if (!c) return clearInterval(timer); c.textContent = ar(Math.max(0, left)); b.style.width = (left / SEC * 100) + '%'; c.classList.toggle('hot', left <= 10); if (left <= 0) fin(false, '⏰ انتهى الوقت!'); }, 1000);
   };
-  const end = () => { const all = a.items.every((_, k) => got('r' + k)); if (score === N) confetti();
+  const end = () => { const all = V.every(k => got('r' + k)); if (score === N) confetti();
     Z.innerHTML = `<div style="text-align:center;padding:14px"><div class="rbig">${score === N ? '🏆' : score >= N / 2 ? '👏' : '💪'}</div><h2 class="h2">${ar(score)} من ${ar(N)} في هذه الجولة</h2><p class="mute">${all ? 'جمعتِ نقاط كل الأسئلة.' : 'الأسئلة التي لم تُحلّ بعد ما زالت تكسب نقاطًا. أعيدي التحدي!'}</p><button class="btn plum" id="rgo">↺ أعيدي التحدي</button></div>`; $('#rgo', Z).onclick = start; };
   intro();
 }
@@ -40,8 +40,9 @@ function rushAct({ a, body, rec, got }) {
 function trapAct({ a, body, rec, got }) {
   body.innerHTML = trapSay('أنا صائد الأخطاء! سأقول كلامًا أو أكتب كودًا، وأحيانًا أخبّئ فيه فخًّا 😏. هل تستطيعين كشفي؟ لا تصدقيني بسرعة!') + '<div id="tz"></div>';
   const Z = $('#tz', body);
-  a.items.forEach((it, i) => {
-    const key = 't' + i, card = h(`<div class="trapc"><div class="trq"><span class="trn">${ar(i + 1)}</span><div>${rich(it.say)}${it.code ? `<div class="icode ${it.trap && it.bad >= 0 ? '' : ''}">${it.code.map((l, k) => `<div class="ln" data-l="${k}">${esc(l) || ' '}</div>`).join('')}</div>` : ''}</div></div><div class="trb"></div></div>`);
+  let tn = 0; a.items.forEach((it, i) => {
+    if (it.hide) return; tn++;
+    const key = 't' + i, card = h(`<div class="trapc"><div class="trq"><span class="trn">${ar(tn)}</span><div>${rich(it.say)}${it.code ? `<div class="icode ${it.trap && it.bad >= 0 ? '' : ''}">${it.code.map((l, k) => `<div class="ln" data-l="${k}">${esc(l) || ' '}</div>`).join('')}</div>` : ''}</div></div><div class="trb"></div></div>`);
     Z.appendChild(card); const B = $('.trb', card); let tries = 0;
     const done = msg => { const s = Math.max(4, 10 - tries * 3); if (rec(key, s, { tries })) toast(`✔ +${ar(s)} ⭐`); card.classList.add('ok'); B.innerHTML = `<div class="fb ok">${msg} ${it.why ? rich(it.why) : ''}</div>`; };
     if (got(key)) { card.classList.add('ok'); B.innerHTML = `<div class="fb ok">✔ كشفتِ هذا من قبل. ${it.why ? rich(it.why) : ''}</div>`; return; }

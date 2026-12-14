@@ -6,7 +6,9 @@
 (function () {
   const LABID = (window.LABCFG && LABCFG.lab) || 'pylab-g3';
   const CK = 'labcfg-' + LABID;
-  const ITEMT = ['run', 'quiz', 'cyber', 'book'];           // أنشطة يمكن إخفاء أسئلتها واحدًا واحدًا
+  const ITEMT = ['run', 'quiz', 'cyber', 'book', 'trap', 'rush'];
+  // ما بداخل كل نشاط: الأسئلة/الأمثلة/المراحل/المهمات (كل عنصر يُختار وحده)
+  const SUBS = a => { const x = a.t === 'ifplay' ? a.stages : a.t === 'fplay' ? a.flows : a.t === 'turtlepad' ? a.subs : ITEMT.includes(a.t) ? a.items : null; return Array.isArray(x) ? x : null; };           // أنشطة يمكن إخفاء أسئلتها واحدًا واحدًا
   const OTHER_T = ['#teacher', '#students', '#wheel', '#teams', '#board', '#films'];
   const PICK = location.hash === '#pick';
   const STUDENT = !OTHER_T.includes(location.hash) && !PICK;
@@ -26,9 +28,9 @@
       const ha = new Set(HA[L.id] || []);
       L.acts.forEach((a, i) => {
         a.hide = a.t !== 'master' && ha.has(i) ? 1 : 0;
-        if (ITEMT.includes(a.t) && Array.isArray(a.items)) {
+        if (SUBS(a)) {
           const hi = new Set(HI[L.id + ':' + i] || []);
-          a.items.forEach((it, j) => { if (it && typeof it === 'object') it.hide = hi.has(j) ? 1 : 0; });
+          SUBS(a).forEach((it, j) => { if (it && typeof it === 'object') it.hide = hi.has(j) ? 1 : 0; });
         }
       });
     });
@@ -57,6 +59,11 @@
     if (a.t === 'quiz') return [it.q, it.code && it.code.split('\n').slice(-1)[0]];
     if (a.t === 'cyber') return [it.s || it.q, it.code && it.code.split('\n')[0]];
     if (a.t === 'book') return [(it.n ? it.n + ': ' : '') + (it.q || ''), null];
+    if (a.t === 'ifplay') return ['مرحلة: ' + (it.title || '') + (it.n ? ' — ' + it.n : ''), null];
+    if (a.t === 'fplay') return ['مرحلة: ' + (it.title || '') + (it.sk ? ' — ' + it.sk.n : ''), null];
+    if (a.t === 'turtlepad') return ['مهمة: ' + it.g, null];
+    if (a.t === 'trap') return [it.say, it.code && it.code[0]];
+    if (a.t === 'rush') return [it.q, it.code && it.code.split('\n')[0]];
     return [it.q || it.s || it.h || it.title, null];
   };
   let D = null, DIRTY = false;   // D[lessonIndex] = { on, acts: [{ on, items: [bool] | null }] }
@@ -64,7 +71,7 @@
   function readState() {
     D = LESSONS.map(L => ({
       on: !L.hide,
-      acts: L.acts.map(a => ({ on: !a.hide, items: ITEMT.includes(a.t) && Array.isArray(a.items) ? a.items.map(it => !(it && it.hide)) : null })),
+      acts: L.acts.map(a => ({ on: !a.hide, items: SUBS(a) ? SUBS(a).map(it => !(it && it.hide)) : null })),
     }));
   }
   function buildCfg() {
@@ -110,6 +117,7 @@
 .pk-it.off{opacity:.45;text-decoration:line-through}
 .pk-it code{direction:ltr;unicode-bidi:isolate;font-size:12.5px;background:#2B2030;color:#F2EAF4;border-radius:6px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;display:inline-block;vertical-align:middle}
 .pk-sw{flex:none;width:22px;height:22px;accent-color:#3E8E5E;cursor:pointer;margin-top:2px}
+.pk-sub{font-size:13px;font-weight:700;color:var(--plum,#7A4D8C);margin:2px 0 1px}
 .pk-warn{color:#A33;font-size:13px;font-weight:700}
 .pk-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2B2030;color:#fff;padding:10px 20px;border-radius:14px;z-index:90;font-weight:700}`;
     document.head.appendChild(s);
@@ -166,7 +174,8 @@
         $('.pk-ah', row).onclick = () => { s.on = !s.on; DIRTY = true; draw(); };
         if (s.on && s.items && s.items.length > 1) {
           const its = h(`<div class="pk-its"></div>`);
-          a.items.forEach((it, j) => {
+          its.appendChild(h(`<div class="pk-sub">اختاري من داخل «${esc(a.title || TYPES[a.t] || '')}»:</div>`));
+          SUBS(a).forEach((it, j) => {
             const [t, c] = itemText(a, it || {});
             const r = h(`<div class="pk-it${s.items[j] ? '' : ' off'}"><input type="checkbox" class="pk-sw" style="width:18px;height:18px" ${s.items[j] ? 'checked' : ''}><div>${ar(j + 1)}. ${esc(cut(t, 110))} ${c ? `<code>${esc(c)}</code>` : ''}</div></div>`);
             r.onclick = () => { s.items[j] = !s.items[j]; if (!s.items.some(Boolean)) s.on = false; DIRTY = true; draw(); };

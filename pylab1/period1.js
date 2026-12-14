@@ -17,12 +17,12 @@ window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلق�
   if (a5) {
     const keep = a5.acts.map((a, i) => (a.t === 'comic' || a.t === 'turtlepad' || a.t === 'run' || a.t === 'master' || /المربع|المثلث/.test(a.title || '')) ? i : -1);
     a5.acts.forEach((a, i) => { if (!keep.includes(i)) a.hide = 1; });
-    const tp = a5.acts.find(a => a.t === 'turtlepad'); if (tp) tp.only = [1, 2];
+    const tp = a5.acts.find(a => a.t === 'turtlepad'); if (tp && tp.subs) tp.subs.forEach((m, j) => { if (j !== 1 && j !== 2) m.hide = 1; });
     const rn = a5.acts.find(a => a.t === 'run'); if (rn) rn.items.forEach(it => { if (!/مربع|مثلث/.test(it.h)) it.hide = 1; });
   }
   const fp = (LESSONS.find(L => L.id === 'af') || { acts: [] }).acts.find(a => a.t === 'fplay');
   if (fp) {                                             // مرحلتان فقط (الأولى والثانية) — الترتيب نفسه فلا تتغير النجوم المحفوظة
-    fp.flows = FLOWS.slice(0, 2);
+    fp.flows.forEach((f, j) => { if (j > 1) f.hide = 1; });
     fp.title = 'مرحلتان: لكل مخطط مهارة'; fp.step = 'المرحلتان';
     fp.goal = 'في كل مرحلة مهمة مختلفة مع برق ⚡. اختاري مرحلة، أتمّي مهمتها واجمعي النجوم ★.';
   }
