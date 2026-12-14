@@ -60,7 +60,7 @@ function maxOf(a) {
     case 'mission': return a.missions.length * 10 + 20;
     case 'prints': return a.prints.flat().length * 5 + 20;
     case 'match': return a.pairs.length * 5;
-    case 'quiz': return a.items.length * 10;
+    case 'quiz': return a.items.filter(i => !i.hide).length * 10;
     case 'code': return a.project ? 50 : 30;
     case 'explore': return a.targets.length * 5;
     case 'story': return a.steps.filter(s => s.ask).length * 5 + 10;
@@ -70,7 +70,7 @@ function maxOf(a) {
     case 'ifplay': return a.stages.length * 10;
     case 'rush': return a.items.length * 5;
     case 'trap': return a.items.length * 10;
-    case 'cyber': return a.items.length * 10 + 10;
+    case 'cyber': return a.items.filter(i => !i.hide).length * 10 + 10;
     case 'exit': return 30;
     case 'mind': return 20;
     case 'book': return a.items.length * 10;
@@ -417,7 +417,7 @@ R.match = ({ a, body, rec, got }) => {
 };
 
 R.quiz = ({ a, body, rec, got }) => {
-  a.items.forEach((q, i) => mcq(body, { ...q, q: `${ar(i + 1)}. ${q.q}` }, { key: 'q' + i, ctx: { rec, got }, mono: q.code ? 1 : 0, noShuffle: q.o.length === 2 }));
+  let vn = 0; a.items.forEach((q, i) => !q.hide && mcq(body, { ...q, q: `${ar(++vn)}. ${q.q}` }, { key: 'q' + i, ctx: { rec, got }, mono: q.code ? 1 : 0, noShuffle: q.o.length === 2 }));
 };
 
 /* المهمة السرية */

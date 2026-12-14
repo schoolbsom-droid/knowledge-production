@@ -60,15 +60,16 @@ function trapAct({ a, body, rec, got }) {
 
 /* ---------- ٣) الاختراق السيبراني ---------- */
 function cyberAct({ a, body, rec, got }) {
-  const N = a.items.length, MIN = a.min || 10;
+  const N = a.items.filter(x => !x.hide).length, MIN = a.min || 10;
   body.innerHTML = `<div class="cyber"><div class="chead"><div><div class="cglitch">⚠ SYSTEM BREACH</div><b>تم اختراق ملف الدرس!</b><div class="cmut">${rich(a.story || 'تلاعب مخترق ببعض معلومات الوحدة. افحصي كل عبارة: سليمة أم مخترقة؟ وصحّحي المخترقة لاستعادة المعرفة.')}</div></div><div class="cstat"><div class="cmut">سلامة النظام</div><div class="cpct" id="cp">0%</div><div class="cmeter"><i id="cm"></i></div><div class="cmut" id="ct"></div></div></div>
   <div id="cz"></div><div id="crb"></div></div>`;
   const Z = $('#cz', body); let t0 = Date.now(), tick = null;
-  const restored = () => a.items.filter((_, i) => got('y' + i)).length;
+  const restored = () => a.items.filter((x, i) => !x.hide && got('y' + i)).length;
   const paint = () => { const p = Math.round(restored() / N * 100); $('#cp', body).textContent = p + '%'; $('#cm', body).style.width = p + '%'; if (p === 100) finish(); };
   tick = setInterval(() => { const el = $('#ct', body); if (!el) return clearInterval(tick); const left = MIN * 60 - Math.floor((Date.now() - t0) / 1000); el.textContent = left > 0 ? `⏳ ${ar(Math.floor(left / 60))}:${ar(String(left % 60).padStart(2, '0'))}` : '⏳ انتهى الوقت، أكملي المهمة'; }, 1000);
-  a.items.forEach((it, i) => {
-    const row = h(`<div class="crow" id="cr${i}"><div class="cn">${ar(i + 1)}</div><div class="cs"><div>${rich(it.s)}</div><div class="cb"></div></div></div>`); Z.appendChild(row);
+  let vn = 0; a.items.forEach((it, i) => {
+    if (it.hide) return;
+    const row = h(`<div class="crow" id="cr${i}"><div class="cn">${ar(++vn)}</div><div class="cs"><div>${rich(it.s)}</div><div class="cb"></div></div></div>`); Z.appendChild(row);
     const B = $('.cb', row); let tries = 0;
     const ok = msg => { row.classList.add('fixed'); const s = Math.max(4, 10 - tries * 3); if (rec('y' + i, s, { tries, ev: ($('input', row)?.value || '').slice(0, 200) })) beep(1); B.innerHTML = `<div class="cok">✔ ${msg}</div>`; paint(); };
     if (got('y' + i)) { row.classList.add('fixed'); B.innerHTML = `<div class="cok">✔ ${it.ok ? 'عبارة سليمة' : 'استُعيدت: ' + rich(it.o[it.a])}</div>`; return; }
