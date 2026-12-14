@@ -16,4 +16,18 @@
     ],
     hint: 'الرقم الأول بين القوسين = رقم العنصر الكبير، والثاني = مكانه داخله.\nlist[0] هو [1,2]، و list[0][1] هو 2\nlist[2] هو [15,62,79]، فأين 79؟',
     sol: "list=[[1,2],['c','d'],[15,62,79]]\nprint(list[0])\nprint(list[0][0])\nprint(list[0][1])\nprint(list[1])\nprint(list[1][0])\nprint(list[2][2])" });
+
+  // 2026-12-15 طلب المعلمة: في «القوائم وصفوف البيانات» تكتب الطالبة برنامج الدوال الجاهزة (ص١٣٧–١٣٨) بدل «صف معلوماتي»
+  add('l1', { t: 'code', title: 'تحدي البرمجة: الدوال الجاهزة len و sum و max و min', p: '١٣٧–١٣٨',
+    task: 'اكتبي برنامجًا ينفذ الآتي:<br>١. أنشئي القائمة <code>grades=[89,88,98,95]</code><br>٢. اطبعي عدد العناصر باستعمال <code>len</code>: <code>The number of elements: 4</code><br>٣. اطبعي مجموع الدرجات باستعمال <code>sum</code>: <code>The sum of the grades is: 370</code><br>٤. اطبعي أعلى درجة باستعمال <code>max</code>: <code>The maximum grade is: 98</code><br>٥. اطبعي أقل درجة باستعمال <code>min</code>: <code>The minimum grade is: 88</code>',
+    starter: '',
+    checks: [
+      { py: "'grades' in globals() and grades==[89,88,98,95]", msg: 'القائمة grades صحيحة' },
+      { out: '(^|\\n)[^\\n]*\\b4[ \\t]*(\\n|$)', msg: 'عدد العناصر len ← 4' },
+      { out: '(^|\\n)[^\\n]*\\b370[ \\t]*(\\n|$)', msg: 'مجموع الدرجات sum ← 370' },
+      { out: '(^|\\n)[^\\n]*\\b98[ \\t]*(\\n|$)', msg: 'أعلى درجة max ← 98' },
+      { out: '(^|\\n)[^\\n]*\\b88[ \\t]*(\\n|$)', msg: 'أقل درجة min ← 88' },
+    ],
+    hint: 'كل دالة تأخذ اسم القائمة بين قوسين:\nprint("The number of elements:", len(grades))\nوبالطريقة نفسها sum و max و min',
+    sol: 'grades=[89,88,98,95]\nprint("The number of elements:", len(grades))\nprint("The sum of the grades is:", sum(grades))\nprint("The maximum grade is:", max(grades))\nprint("The minimum grade is:", min(grades))' });
 })();
