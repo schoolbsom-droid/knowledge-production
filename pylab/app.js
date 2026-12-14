@@ -73,7 +73,7 @@ function maxOf(a) {
     case 'cyber': return a.items.filter(i => !i.hide).length * 10 + 10;
     case 'exit': return 30;
     case 'mind': return 20;
-    case 'book': return a.items.length * 10;
+    case 'book': return a.items.filter(i => !i.hide).length * 10;
     case 'fshapes': return 25;
     case 'fplay': return (a.flows || FLOWS).length * 13;
     case 'fhunt': return 25;
@@ -200,7 +200,7 @@ function vMap() {
   const all = LESSONS.filter(L => !L.exam && !L.project && !L.extra && !L.hide).every(L => lessonStat(L).pct >= MASTER);
   const next = LESSONS.find(L => !L.hide && lessonStat(L).pct < MASTER);
   main().innerHTML = `<div class="greet"><div class="avatar">${koda(all ? 'wow' : 'happy')}</div><div class="bubble">أهلًا ${esc(u.name.split(' ')[0])}! ${all ? 'أتقنتِ كل المحطات 🎉 شهادتكِ جاهزة!' : next ? `محطتكِ التالية: <b>${esc(next.title)}</b>. لتصبحي «متقنة» في أي محطة اجمعي ${ar(80)}٪ من نقاطها.` : ''}</div></div>
-  <div class="stations">${LESSONS.map((L, i) => { if (L.hide) return ''; const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${ar(L.acts.filter(a => a.t !== 'master' && !a.hide).length)} أنشطة</span><span>${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
+  <div class="stations">${LESSONS.map((L, i) => { if (L.hide) return ''; const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${(n => n === 1 ? 'نشاط واحد' : ar(n) + ' أنشطة')(L.acts.filter(a => a.t !== 'master' && !a.hide).length)}</span><span>${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
   <div class="card" style="margin-top:22px"><div class="row"><div style="flex:1"><h2 class="h2">شهادة إتقان الوحدة</h2><p class="mute" style="margin:0">تُفتح عندما تصلين إلى ${ar(80)}٪ في المحطات ${({ 4: 'الأربع', 5: 'الخمس', 6: 'الست', 7: 'السبع', 8: 'الثماني' })[LESSONS.filter(L => !L.exam && !L.project && !L.extra && !L.hide).length] || 'الأساسية'}.</p></div><button class="btn ${all ? 'g' : 'ghost'}" ${all ? '' : 'disabled'} onclick="go('cert')">🎓 شهادتي</button></div></div>`;
 }
 
