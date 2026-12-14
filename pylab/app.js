@@ -84,7 +84,7 @@ function maxOf(a) {
 function scoreOf(lid, ai) { const it = S.p[lid]?.[ai]?.it || {}; return Object.values(it).reduce((x, v) => x + (v.s || 0), 0); }
 function lessonStat(L) {
   let s = 0, m = 0, done = 0, cnt = 0;
-  L.acts.forEach((a, i) => { const mx = maxOf(a); if (!mx) return; cnt++; const sc = Math.min(scoreOf(L.id, i), mx); s += sc; m += mx; if (sc >= mx * 0.6) done++; });
+  L.acts.forEach((a, i) => { const mx = a.hide ? 0 : maxOf(a); if (!mx) return; cnt++; const sc = Math.min(scoreOf(L.id, i), mx); s += sc; m += mx; if (sc >= mx * 0.6) done++; });
   return { s, m, pct: m ? s / m : 0, done, cnt };
 }
 const totalXP = () => LESSONS.reduce((x, L) => x + lessonStat(L).s, 0);
@@ -198,20 +198,22 @@ async function vLogin() {
 function ring(p) { const r = 22, C = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--lilac3)" stroke-width="6"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="${p >= MASTER ? 'var(--g)' : 'var(--org)'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C * p} ${C}" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${ar(Math.round(p * 100))}٪</text></svg>`; }
 function vMap() {
   const u = S.user; if (!u) return go('login');
-  const all = LESSONS.filter(L => !L.exam && !L.project && !L.extra).every(L => lessonStat(L).pct >= MASTER);
-  const next = LESSONS.find(L => lessonStat(L).pct < MASTER);
+  const all = LESSONS.filter(L => !L.exam && !L.project && !L.extra && !L.hide).every(L => lessonStat(L).pct >= MASTER);
+  const next = LESSONS.find(L => !L.hide && lessonStat(L).pct < MASTER);
   main().innerHTML = `<div class="greet"><div class="avatar">${koda(all ? 'wow' : 'happy')}</div><div class="bubble">أهلًا ${esc(u.name.split(' ')[0])}! ${all ? 'أتقنتِ كل المحطات 🎉 شهادتكِ جاهزة!' : next ? `محطتكِ التالية: <b>${esc(next.title)}</b>. لتصبحي «متقنة» في أي محطة اجمعي ${ar(80)}٪ من نقاطها.` : ''}</div></div>
-  <div class="stations">${LESSONS.map((L, i) => { const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${ar(L.acts.filter(a => a.t !== 'master').length)} أنشطة</span><span>${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
-  <div class="card" style="margin-top:22px"><div class="row"><div style="flex:1"><h2 class="h2">شهادة إتقان الوحدة</h2><p class="mute" style="margin:0">تُفتح عندما تصلين إلى ${ar(80)}٪ في المحطات ${({ 4: 'الأربع', 5: 'الخمس', 6: 'الست', 7: 'السبع', 8: 'الثماني' })[LESSONS.filter(L => !L.exam && !L.project && !L.extra).length] || 'الأساسية'}.</p></div><button class="btn ${all ? 'g' : 'ghost'}" ${all ? '' : 'disabled'} onclick="go('cert')">🎓 شهادتي</button></div></div>`;
+  <div class="stations">${LESSONS.map((L, i) => { if (L.hide) return ''; const st = lessonStat(L); return `<button class="st${L.extra ? ' stx' : ''}" onclick="go('lesson',${i})">${ring(st.pct)}<span class="num">${L.extra ? (L.badge || '⚡') : L.project ? icon('trophy', 24) : L.exam ? icon('star', 24) : ar(L.n)}</span><span class="t">${esc(L.title)}</span><span class="meta">ص${L.pages} · ${ar(L.acts.filter(a => a.t !== 'master' && !a.hide).length)} أنشطة</span><span>${st.pct >= MASTER ? '<span class="badge">✔ متقنة</span>' : st.s ? '<span class="badge go">قيد الإنجاز</span>' : '<span class="badge wait">لم تبدئي</span>'}</span></button>`; }).join('')}</div>
+  <div class="card" style="margin-top:22px"><div class="row"><div style="flex:1"><h2 class="h2">شهادة إتقان الوحدة</h2><p class="mute" style="margin:0">تُفتح عندما تصلين إلى ${ar(80)}٪ في المحطات ${({ 4: 'الأربع', 5: 'الخمس', 6: 'الست', 7: 'السبع', 8: 'الثماني' })[LESSONS.filter(L => !L.exam && !L.project && !L.extra && !L.hide).length] || 'الأساسية'}.</p></div><button class="btn ${all ? 'g' : 'ghost'}" ${all ? '' : 'disabled'} onclick="go('cert')">🎓 شهادتي</button></div></div>`;
 }
 
 /* ---------- صفحة الدرس ---------- */
 function vLesson() {
   const L = LESSONS[CUR.L], ai = CUR.ai, a = L.acts[ai];
+  if (a.hide) { const j = L.acts.findIndex(x => !x.hide); return go('lesson', CUR.L, j < 0 ? 0 : j); }
+  const vis = L.acts.map((x, i) => i).filter(i => !L.acts[i].hide), vp = vis.indexOf(ai), prv = vis[vp - 1], nxt = vis[vp + 1];
   main().innerHTML = `<div class="lhead"><button class="iconbtn" style="background:var(--plum)" onclick="go('map')" title="رجوع">${icon('back')}</button><div><h1 class="h1" style="font-size:24px;margin:0">${esc(L.title)}</h1><div class="mute" style="font-size:13px">الكتاب ص${L.pages}</div></div></div>
-  <div class="steps">${L.acts.map((x, i) => { const mx = maxOf(x), sc = scoreOf(L.id, i); return `<button class="${i === ai ? 'on' : ''} ${mx && sc >= mx * .6 ? 'ok' : ''}" onclick="go('lesson',${CUR.L},${i})"><span class="dot"></span>${ar(i + 1)}. ${x.t === 'story' ? esc(x.title.split(':')[1] || x.title).trim() : x.t === 'book' && L.extra ? 'ابني المخطط' : TYPE[x.t][0]}</button>`; }).join('')}</div>
+  <div class="steps">${L.acts.map((x, i) => { if (x.hide) return ''; const mx = maxOf(x), sc = scoreOf(L.id, i); return `<button class="${i === ai ? 'on' : ''} ${mx && sc >= mx * .6 ? 'ok' : ''}" onclick="go('lesson',${CUR.L},${i})"><span class="dot"></span>${ar(vis.indexOf(i) + 1)}. ${x.t === 'story' ? esc(x.title.split(':')[1] || x.title).trim() : x.step ? esc(x.step) : x.t === 'book' && L.extra ? 'ابني المخطط' : TYPE[x.t][0]}</button>`; }).join('')}</div>
   <div class="card act" id="act"></div>
-  <div class="nav"><button class="btn ghost" ${ai ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${ai - 1})">→ السابق</button><button class="btn" onclick="${ai < L.acts.length - 1 ? `go('lesson',${CUR.L},${ai + 1})` : `go('map')`}">${ai < L.acts.length - 1 ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
+  <div class="nav"><button class="btn ghost" ${prv != null ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${prv})">→ السابق</button><button class="btn" onclick="${nxt != null ? `go('lesson',${CUR.L},${nxt})` : `go('map')`}">${nxt != null ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
   const box = $('#act');
   box.innerHTML = `<div class="acthead"><span class="tag">${TYPE[a.t][1]}</span><div style="flex:1"><h2 class="h2" style="margin:0">${esc(a.title || TYPE[a.t][0])}</h2>${a.p ? `<div class="mute" style="font-size:13px">الكتاب ص${a.p}</div>` : ''}</div><span class="chip" style="background:var(--lilac3);color:var(--plum)" id="sc"></span></div>${a.goal ? `<div class="goal">🎯 ${a.goal}</div>` : ''}<div id="body"></div>`;
   const ctx = { L, ai, a, body: $('#body', box), rec: (k, s, d) => { const r = rec(L.id, ai, k, s, d); paintSc(); return r; }, got: k => got(L.id, ai, k) };
@@ -546,7 +548,7 @@ function exGrid({ a, body, rec, got }) {
 /* بطاقة الإتقان */
 R.master = ({ L, body }) => {
   const st = lessonStat(L), ok = st.pct >= MASTER;
-  const rows = L.acts.map((a, i) => ({ a, i, mx: maxOf(a), sc: Math.min(scoreOf(L.id, i), maxOf(a)) })).filter(x => x.mx);
+  const rows = L.acts.map((a, i) => ({ a, i, mx: a.hide ? 0 : maxOf(a), sc: Math.min(scoreOf(L.id, i), maxOf(a)) })).filter(x => x.mx);
   const self = (S.self ||= {})[L.id] ||= {};
   body.innerHTML = `<div class="row" style="gap:18px;align-items:center"><div style="width:110px">${koda(ok ? 'wow' : 'think')}</div><div style="flex:1"><h2 class="h1" style="font-size:28px">${ok ? 'مبروك! أنتِ «متقنة» لهذه المحطة 🎉' : 'لم تكتمل محطتكِ بعد'}</h2><div class="progress"><i style="width:${st.pct * 100}%"></i></div><p class="mute">نسبة الإتقان: <b>${ar(Math.round(st.pct * 100))}٪</b> (المطلوب ${ar(80)}٪) · النقاط ${ar(st.s)} من ${ar(st.m)}</p></div></div>
   <table class="skills" style="margin-top:12px"><tr><th>النشاط</th><th>نقاطي</th><th></th></tr>${rows.map(x => `<tr><td>${TYPE[x.a.t][0]}: ${esc(x.a.title || '')}</td><td>${ar(x.sc)} / ${ar(x.mx)}</td><td>${x.sc >= x.mx * .6 ? '✔' : `<button class="btn ghost" style="padding:2px 12px;font-size:13px" onclick="go('lesson',${CUR.L},${x.i})">أكملي</button>`}</td></tr>`).join('')}</table>
@@ -558,7 +560,7 @@ R.master = ({ L, body }) => {
 
 /* ---------- الشهادة ---------- */
 function vCert() {
-  const u = S.user; const core = LESSONS.filter(L => !L.exam && !L.project && !L.extra);
+  const u = S.user; const core = LESSONS.filter(L => !L.exam && !L.project && !L.extra && !L.hide);
   if (!core.every(L => lessonStat(L).pct >= MASTER)) return go('map');
   const d = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date());
   main().innerHTML = `<div class="cert"><div style="width:120px;margin:auto">${koda('wow')}</div><div class="mute">المتوسطة الحادية والعشرون · المهارات الرقمية</div><h1 class="h1" style="font-size:36px">شهادة إتقان</h1><p>تشهد المعلمة أ. ابتسام الشهري بأن الطالبة</p><div class="nm">${esc(u.name)}</div><p>من فصل ${esc(u.cls)} أتقنت ${CFG.unit} في المعمل الافتراضي</p>
