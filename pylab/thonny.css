@@ -1,0 +1,44 @@
+/* شكل Thonny — الثيم الفاتح الافتراضي (Windows) */
+.ide.thw{--thf:Consolas,"Cascadia Mono","Courier New",monospace;border:1px solid #9a9a9a;border-radius:8px;background:#fff;color:#000;direction:ltr;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:"Segoe UI",Tahoma,sans-serif}
+.thw .th-head{background:#f0f0f0}
+.thw .th-title{display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12px;color:#222;background:#fff;border-bottom:1px solid #e3e3e3}
+.thw .th-title b{font-weight:400}
+.thw .th-logo{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#6fb3ff,#1565c0)}
+.thw .th-menu{display:flex;gap:2px;padding:2px 6px;font-size:12.5px;color:#111;background:#f0f0f0}
+.thw .th-menu span{padding:2px 7px;border-radius:3px;cursor:default}
+.thw .th-menu span:hover{background:#dbe8f7}
+.thw .th-tools{display:flex;align-items:center;gap:2px;padding:4px 6px 6px;background:#f0f0f0}
+.thw .th-i{width:34px;height:32px;border:1px solid transparent;border-radius:4px;background:transparent;padding:4px;cursor:pointer;display:grid;place-items:center}
+.thw .th-i svg{width:24px;height:24px}
+.thw .th-i:hover:not(.dim){background:#e5f1fb;border-color:#9cc7ec}
+.thw .th-i.dim{opacity:.45;cursor:default}
+.thw .th-sep{width:1px;height:24px;background:#cfcfcf;margin:0 5px}
+.thw .th-tab,.thw .th-shtab{display:flex;align-items:center;gap:10px;width:max-content;margin-left:6px;padding:4px 12px;font-size:12.5px;color:#000;background:#fff;border:1px solid #c9c9c9;border-bottom:0;border-radius:3px 3px 0 0;position:relative;top:1px}
+.thw .th-tab i,.thw .th-shtab i{font-style:normal;color:#888}
+.thw .th-shtab{background:#fff;margin-top:6px}
+.thw .edwrap{background:#fff;border-top:1px solid #c9c9c9;display:flex}
+.thw .lnum{background:#fff;color:#999;font:15px/1.45 var(--thf);padding:6px 8px 6px 6px;border-right:1px solid #e0e0e0;min-width:34px}
+.thw .th-lay{position:relative;flex:1;overflow:hidden}
+.thw .th-hl,.thw textarea.code{font:15px/1.45 var(--thf);padding:6px 8px;tab-size:4;white-space:pre;direction:ltr;text-align:left;letter-spacing:0;word-spacing:0}
+.thw .th-hl{position:absolute;inset:0;margin:0;color:#000;pointer-events:none;background:none;overflow:visible}
+.thw textarea.code{position:relative;width:100%;display:block;color:transparent;caret-color:#000;background:transparent;min-height:110px;resize:vertical}
+.thw textarea.code::selection{background:#c4dcf5;color:transparent}
+.thw .tk{color:#7f0055;font-weight:700}
+.thw .tb2{color:#7f0055}
+.thw .ts{color:#006400}
+.thw .tn{color:#b04600}
+.thw .tc{color:#a9a9a9}
+.thw .td{font-weight:700}
+.thw .out{background:#fff;color:#000;font:15px/1.45 var(--thf);border-top:1px solid #c9c9c9;padding:6px 8px;min-height:70px}
+.thw .out .err{color:#d00}
+.thw .out .in{color:#0000c8}
+.thw .out .sys{color:#777;font-style:normal}
+.thw .th-ver{color:#555}
+.thw .th-pr{color:#7f0055;font-weight:700}
+.thw .th-cmd{color:#000}
+.thw .out.ran::after{content:"\A>>> ";white-space:pre;color:#7f0055;font-weight:700}
+.thw .tkhost:empty{display:none}
+.th-nosel .card :not(textarea):not(input):not(select){-webkit-user-select:none;user-select:none}
+.th-nosel .card textarea,.th-nosel .card input{-webkit-user-select:text;user-select:text}
+.th-no{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#211B24;color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;z-index:9999;transition:.25s;pointer-events:none}
+.th-no.on{opacity:1;transform:translate(-50%,0)}
