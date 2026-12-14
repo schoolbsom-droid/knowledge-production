@@ -3,9 +3,9 @@
   if (['#teacher', '#students', '#wheel', '#teams', '#board', '#films'].includes(location.hash)) return;
   const SHOW = { a1: 1, af: 1, a2: 1, cy: 1, ae: 1 };              // البطاقات الظاهرة
   const HIDE = {                                        // الأنشطة المخفية (حسب النوع) — لا تُحذف فتبقى إجابات الطالبات محفوظة
-    a1: ['match', 'mission', 'traffic', 'trap', 'rush'],
+    a1: ['match', 'mission', 'traffic', 'trap', 'rush', 'exit'],
     af: ['fhunt', 'ffix', 'book'],
-    a2: ['tpr', 'trap', 'rush'],
+    a2: ['tpr', 'trap', 'rush', 'exit'],
   };
   LESSONS.forEach(L => {
     if (!SHOW[L.id]) { L.hide = 1; return; }
