@@ -26,5 +26,7 @@ window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلق�
     fp.title = 'مرحلتان: لكل مخطط مهارة'; fp.step = 'المرحلتان';
     fp.goal = 'في كل مرحلة مهمة مختلفة مع برق ⚡. اختاري مرحلة، أتمّي مهمتها واجمعي النجوم ★.';
   }
+  const ONE = {"a1":1,"a2":3}; // تمارين الكتاب: تمرين واحد سهل لكل درس (رقم التمرين من الصفر)
+  LESSONS.forEach(L => { if (ONE[L.id] == null) return; const b = L.acts.find(a => a.t === 'book'); if (b) b.items.forEach((it, i) => { if (i !== ONE[L.id]) it.hide = 1; }); });
   LESSONS.forEach(L => L.acts.forEach(a => { if (a.t === 'run') a.paged = 1; })); // كل كود في صفحة
 })();

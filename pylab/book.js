@@ -14,6 +14,7 @@ function shapeSVG(k, text, w = 230) {
 const normA = s => String(s).trim().replace(/\s+/g, '').replace(/[“”«»]/g, '"').replace(/'/g, '"').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
 function bookAct({ a, body, rec, got }) {
   a.items.forEach((it, i) => {
+    if (it.hide) return;
     const k = 'b' + i, card = h(`<div class="bk"><div class="bkh"><span class="bkn">${esc(it.n)}</span><span class="mute" style="font-size:13px">الكتاب ص${esc(it.p)}</span><span class="sp"></span><span class="bks" id="bs${i}"></span></div><div class="bkq">${rich(it.q)}</div>${it.code ? codeHTML(it.code) : ''}<div class="bkb"></div></div>`);
     body.appendChild(card);
     const bb = $('.bkb', card), done = (s, d) => { if (rec(k, s, d)) toast(`✔ ${it.n}: +${ar(s)} ⭐`); mark(); }, mark = () => { const g = got(k); $('#bs' + i, card).innerHTML = g ? `<span class="badge">✔ ${ar(g.s)} / ١٠</span>` : '<span class="badge wait">لم يُحل</span>'; };

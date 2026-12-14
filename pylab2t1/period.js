@@ -22,5 +22,7 @@ window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلق�
   });
   const r2 = (LESSONS.find(L => L.id === 't2') || { acts: [] }).acts.find(a => a.t === 'run'); // جملة if: مثال ١ و٢ فقط
   if (r2) r2.items.forEach(it => { if (!/^مثال [١٢]:/.test(it.h)) it.hide = 1; });
+  const ONE = {"t1":3,"t2":4,"t3":2,"t7":4}; // تمارين الكتاب: تمرين واحد سهل لكل درس (رقم التمرين من الصفر)
+  LESSONS.forEach(L => { if (ONE[L.id] == null) return; const b = L.acts.find(a => a.t === 'book'); if (b) b.items.forEach((it, i) => { if (i !== ONE[L.id]) it.hide = 1; }); });
   LESSONS.forEach(L => L.acts.forEach(a => { if (a.t === 'run') a.paged = 1; })); // كل كود في صفحة
 })();
