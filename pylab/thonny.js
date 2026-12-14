@@ -38,24 +38,23 @@
     box.classList.add('thw');
     const tb = box.querySelector('.tb');
     const head = document.createElement('div'); head.className = 'th-head';
-    head.innerHTML = `<div class="th-title"><span class="th-logo"></span>Thonny  -  main.py  @  <b class="th-pos">1 : 1</b></div>
-      <div class="th-menu"><span>File</span><span>Edit</span><span>View</span><span>Run</span><span>Tools</span><span>Help</span></div>
-      <div class="th-tools"><button class="th-i th-new" title="الأصل (New)">${I.nw}</button><button class="th-i dim" tabindex="-1">${I.op}</button><button class="th-i dim" tabindex="-1">${I.sv}</button><i class="th-sep"></i><button class="th-i th-run" title="تشغيل (F5)">${I.run}</button><button class="th-i dim" tabindex="-1">${I.dbg}</button><i class="th-sep"></i><button class="th-i th-stop dim" tabindex="-1">${I.stop}</button></div>
-      <div class="th-tab"><span>main.py</span><i>×</i></div>`;
+    // النموذج «ب»: Thonny مبسّط — اسم الملف + زرّان كبيران بالعربي
+    head.innerHTML = `<div class="th-bar"><span class="th-file">main.py</span><span class="th-sp"></span><button class="th-run" title="تشغيل (Ctrl+Enter)">▶ تشغيل</button><button class="th-new" title="إرجاع الكود كما كان في البداية">↺ مسح</button></div>`;
     tb.replaceWith(head); tb.style.display = 'none'; head.appendChild(tb); // الأزرار الأصلية باقية (مخفية) لأن المحرك يستخدمها
     head.querySelector('.th-run').onclick = () => runB.click();
+    const thr = head.querySelector('.th-run'); new MutationObserver(() => { thr.disabled = runB.disabled; thr.textContent = runB.disabled ? '⏳ يعمل…' : '▶ تشغيل'; }).observe(runB, { attributes: true });
     head.querySelector('.th-new').onclick = () => rstB.click();
     // تلوين الكود تحت النص
     const wrap = box.querySelector('.edwrap'), pre = document.createElement('pre'); pre.className = 'th-hl'; pre.setAttribute('aria-hidden', 'true');
     const lay = document.createElement('div'); lay.className = 'th-lay'; ta.replaceWith(lay); lay.append(pre, ta);
     const paint = () => { pre.innerHTML = hl(ta.value); pre.style.transform = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`; };
-    const pos = () => { const v = ta.value.slice(0, ta.selectionStart).split('\n'); head.querySelector('.th-pos').textContent = `${v.length} : ${v[v.length - 1].length + 1}`; };
+    const pos = () => {};
     ta.addEventListener('input', paint); ta.addEventListener('scroll', paint); ['keyup', 'click', 'input'].forEach(e => ta.addEventListener(e, pos));
     const oset = r.set; r.set = v => { oset(v); paint(); };
     rstB.addEventListener('click', () => setTimeout(paint));
     paint();
     // Shell
-    const sh = document.createElement('div'); sh.className = 'th-shtab'; sh.innerHTML = '<span>Shell</span><i>×</i>'; out.before(sh);
+    const sh = document.createElement('div'); sh.className = 'th-shtab'; sh.textContent = 'Shell'; out.before(sh);
     out.innerHTML = '<span class="th-ver">Python 3.12 (Pyodide)\n</span><span class="th-pr">&gt;&gt;&gt; </span>';
     runB.addEventListener('click', () => { out.classList.add('ran'); }, true);
     new MutationObserver(() => { if (!out.classList.contains('ran')) return; const b = out.querySelector(':scope > .th-run1'); if (!b && out.childNodes.length) { const s = document.createElement('span'); s.className = 'th-run1'; s.innerHTML = '<span class="th-pr">&gt;&gt;&gt; </span><span class="th-cmd">%Run main.py</span>\n'; out.prepend(s); } }).observe(out, { childList: true });
