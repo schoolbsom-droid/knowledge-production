@@ -1,7 +1,7 @@
 // ثالث متوسط: الفترة الحالية للطالبات فقط (المعلمة في #teacher ترى كل شيء). للإلغاء: احذفي سطر period3.js من index.html
 window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلقائيًا عند دخول المحطة؛ زر «🎬 الأفلام» يبقى
 (function () {
-  if (['#teacher', '#students', '#wheel', '#teams', '#board', '#films'].includes(location.hash)) return;
+  if (['#teacher', '#students', '#wheel', '#teams', '#board', '#films', '#pick'].includes(location.hash)) return; // #pick: صفحة الاختيار تعرض النسخة الكاملة
   // المحطات المختارة: ١ القوائم وصفوف البيانات · ٤ القواميس · ٥ القوائم المتداخلة · الاختراق السيبراني · اختبري نفسك
   const KEEP = {
     // 12-14: في كل درس برنامج واحد فقط تكتبه الطالبة (الأهم) — كان قبلها: l1 [0,1,4] · l4 [0,1,5] · l5 [0,1,2,3,4]

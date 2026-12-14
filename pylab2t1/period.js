@@ -1,7 +1,7 @@
 // الفترة الحالية للطالبات فقط (المعلمة في #teacher ترى كل شيء). للإلغاء: احذفي سطر period.js من index.html
 window.NO_AUTO_FILM = 1; window.NO_OPENER = 1;   // لا يظهر شيء تلقائيًا عند دخول المحطة؛ زر «🎬 الأفلام» يبقى
 (function () {
-  if (['#teacher', '#students', '#wheel', '#teams', '#board', '#films'].includes(location.hash)) return;
+  if (['#teacher', '#students', '#wheel', '#teams', '#board', '#films', '#pick'].includes(location.hash)) return; // #pick: صفحة الاختيار تعرض النسخة الكاملة
   // الظاهر: رقم النشاط (من الصفر) الذي يبقى. المستوى مبتدئ: قصة + جرّبي + تحدٍّ سهل + تمارين الكتاب
   const KEEP = {
     t1: [0, 2, 5, 6],        // قصة · جرّبي · الطقس المعتدل · تمارين الكتاب
