@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة الشامل · أسئلة تفاعلية</title>
+<meta name="description" content="١١٧ سؤالًا تفاعليًّا لمراجعة الاختبار الشامل مع الشرح والرسم والكود">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23534057'/%3E%3Cpath d='M18 33l10 10 19-22' fill='none' stroke='%23ECD571' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header><div class="hin"><h1>مراجعة الشامل</h1><div class="score" id="score" aria-live="polite"></div></div><div class="pbar"><i id="pb"></i></div></header>
+<main>
+  <div class="filters"><label>الأسئلة<select id="flt"></select></label><button class="lnk" id="reset">البدء من جديد</button></div>
+  <section id="card"></section>
+  <details class="map" id="mapd"><summary>كل الأسئلة</summary><div id="map"></div></details>
+  <details class="map"><summary>ملاحظات من الاختبار</summary><ul id="notes"></ul></details>
+</main>
+<script src="draw.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
