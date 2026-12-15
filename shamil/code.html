@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الكود التفاعلي · مراجعة الشامل</title>
+<meta name="description" content="برامج كاملة ملوّنة تعدّل عليها الطالبة وتشغّلها وترى النتائج، مع أسئلة لكل جزء من الكود">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23534057'/%3E%3Cpath d='M24 20L12 32l12 12M40 20l12 12-12 12' fill='none' stroke='%23ECD571' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="code.css?v=2">
+</head>
+<body class="cp">
+<header><div class="hin"><h1>مراجعة الشامل</h1><div class="pages"><a href="index.html">الأسئلة</a><a href="code.html" class="on" aria-current="page">الكود التفاعلي</a></div><div class="score" id="score" aria-live="polite"></div><button type="button" id="mute"></button></div><div class="pbar"><i id="pb"></i></div></header>
+<main>
+  <div class="progs" id="progs"></div>
+  <div class="ptop"><div><h2 id="ptitle"></h2><p id="pabout"></p></div><div class="parts" id="parts" aria-label="أجزاء الكود"></div></div>
+  <div class="work">
+    <section class="panel guide" id="guide"></section>
+    <section class="ide" aria-label="محرر الكود">
+      <div class="itop"><span class="ftab" id="file" dir="ltr"></span><span class="iapp" id="app" dir="ltr"></span></div>
+      <div class="ibar"><button type="button" class="run" id="brun">▶ تشغيل</button><button type="button" id="bstep">خطوة بخطوة</button><button type="button" id="brst">استعادة الكود</button><span id="dirty" hidden>عدّلتِ الكود، اضغطي «تشغيل»</span></div>
+      <div class="ed" id="ed" dir="ltr"><div class="gut" id="gut"></div><div class="in" id="in"><div id="bands"></div><pre id="hl" aria-hidden="true"></pre><textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="الكود، ويمكنكِ التعديل عليه"></textarea></div></div>
+      <div class="stepb" id="steps" hidden><button type="button" id="sb">السابقة</button><button type="button" id="sn">التالية</button><button type="button" id="sp">تشغيل تلقائي</button><input type="range" id="sr" min="0" value="0" aria-label="الخطوة"><span id="st"></span><button type="button" id="sx">إنهاء</button></div>
+      <div class="rh">النتائج</div>
+      <div class="out" id="out" aria-live="polite"></div>
+    </section>
+    <section class="panel q" id="qs"></section>
+  </div>
+</main>
+<script src="draw.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="programs.js?v=2"></script>
+<script src="lang.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script src="code.js?v=2"></script>
+</body>
+</html>

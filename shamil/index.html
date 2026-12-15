@@ -9,18 +9,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<header><div class="hin"><h1>مراجعة الشامل</h1><div class="score" id="score" aria-live="polite"></div></div><div class="pbar"><i id="pb"></i></div></header>
+<header><div class="hin"><h1>مراجعة الشامل</h1><div class="pages"><a href="index.html" class="on" aria-current="page">الأسئلة</a><a href="code.html">الكود التفاعلي</a></div><div class="score" id="score" aria-live="polite"></div><button type="button" id="mute"></button></div><div class="pbar"><i id="pb"></i></div></header>
 <main>
   <div class="filters"><label>الأسئلة<select id="flt"></select></label><button class="lnk" id="reset">البدء من جديد</button></div>
   <section id="card"></section>
   <details class="map" id="mapd"><summary>كل الأسئلة</summary><div id="map"></div></details>
   <details class="map"><summary>ملاحظات من الاختبار</summary><ul id="notes"></ul></details>
 </main>
-<script src="draw.js?v=1"></script>
-<script src="data.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="draw.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="programs.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
