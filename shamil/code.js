@@ -1,6 +1,7 @@
 // صفحة الكود التفاعلي: محرر ملوّن + تشغيل + نتائج + أجزاء وأسئلة
 'use strict';
 const CK = 'shamil-code-v1'; let W = {}; try { W = JSON.parse(localStorage.getItem(CK) || '{}'); } catch (e) {}
+if (W.v !== 2) { delete W.sql; delete W.java; delete W.php; W.v = 2; }
 const saveW = () => { try { localStorage.setItem(CK, JSON.stringify(W)); } catch (e) {} };
 const LH = 24, ta = $('#ta'); let P = PROGS[0], part = 0, qi = 0, R = null, step = -1, errLine = 0, dirty = false, runId = 0, timer = 0;
 const lang = () => P.lang || P.id, tkey = (p = P, k = part) => p.id + '-' + (k + 1);
@@ -27,17 +28,18 @@ ta.onkeydown = e => {
 /* ---------- SQL ---------- */
 let SQLP; const loadSQL = () => SQLP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sql-wasm.js'; s.onload = () => initSqlJs({ locateFile: f => f }).then(ok, no); s.onerror = () => { SQLP = null; no(new Error()); }; document.head.append(s); });
 function splitSQL(src) { const o = []; let b = '', i = 0, line = 1, st = 0; while (i < src.length) { const c = src[i]; if (c === '-' && src[i + 1] === '-') { while (i < src.length && src[i] !== '\n') i++; continue; } if (c === "'") { let j = i + 1; while (j < src.length && src[j] !== "'") j++; const t = src.slice(i, j + 1); st ||= line; b += t; line += t.split('\n').length - 1; i = j + 1; continue; } if (c === ';') { if (b.trim()) o.push({ sql: b.trim(), line: st }); b = ''; st = 0; i++; continue; } if (c === '\n') line++; else if (!st && c.trim()) st = line; b += c; i++; } if (b.trim()) o.push({ sql: b.trim(), line: st, open: 1 }); return o; }
-function arErr(m) { let x; return (x = /UNIQUE constraint failed: (.+)/.exec(m)) ? `القيمة مكررة في المفتاح الأساسي ~${x[1]}~، فرُفض السجل.` : (x = /NOT NULL constraint failed: (.+)/.exec(m)) ? `الحقل ~${x[1]}~ مفتاح أساسي ولا يقبل ~NULL~.` : /FOREIGN KEY constraint/.test(m) ? 'المفتاح الأجنبي يشير إلى سجل غير موجود في الجدول الآخر، أو يوجد جدول آخر مرتبط بهذا السجل.' : (x = /no such table: (\S+)/.exec(m)) ? `لا يوجد جدول باسم ~${x[1]}~.` : (x = /no such column: "?([^\s"]+)/.exec(m)) ? `لا يوجد عمود باسم ~${x[1]}~. النصوص تُكتب بين علامتي ~' '~.` : (x = /no such function: (\S+)/.exec(m)) ? `لا توجد دالة باسم ~${x[1]}~.` : (x = /table (\S+) already exists/.exec(m)) ? `الجدول ~${x[1]}~ موجود من قبل.` : (x = /has (\d+) columns but (\d+) values/.exec(m)) ? `الجدول فيه ${x[1]} أعمدة، وكتبتِ ${x[2]} من القيم.` : (x = /near "([^"]*)"/.exec(m)) ? `خطأ في كتابة الأمر عند ~${x[1]}~. راجعي ما قبلها أيضًا.` : /incomplete input/.test(m) ? 'الأمر ناقص. راجعي الأقواس ونهاية السطر.' : 'تعذر تنفيذ الأمر.'; }
+function arErr(m) { let x; return (x = /UNIQUE constraint failed: (.+)/.exec(m)) ? `القيمة موجودة من قبل في ~${x[1]}~، وهو لا يقبل التكرار، فرُفض السجل.` : (x = /NOT NULL constraint failed: (.+)/.exec(m)) ? `الحقل ~${x[1]}~ مفتاح أساسي ولا يقبل ~NULL~.` : /FOREIGN KEY constraint/.test(m) ? 'المفتاح الأجنبي يشير إلى سجل غير موجود في الجدول الآخر، أو يوجد جدول آخر مرتبط بهذا السجل.' : (x = /no such table: (\S+)/.exec(m)) ? `لا يوجد جدول باسم ~${x[1]}~.` : (x = /no such column: "?([^\s"]+)/.exec(m)) ? `لا يوجد عمود باسم ~${x[1]}~. النصوص تُكتب بين علامتي ~' '~.` : (x = /no such function: (\S+)/.exec(m)) ? `لا توجد دالة باسم ~${x[1]}~.` : (x = /table (\S+) already exists/.exec(m)) ? `الجدول ~${x[1]}~ موجود من قبل.` : (x = /has (\d+) columns but (\d+) values/.exec(m)) ? `الجدول فيه ${x[1]} أعمدة، وكتبتِ ${x[2]} من القيم.` : (x = /near "([^"]*)"/.exec(m)) ? `خطأ في كتابة الأمر عند ~${x[1]}~. راجعي ما قبلها أيضًا.` : /incomplete input/.test(m) ? 'الأمر ناقص. راجعي الأقواس ونهاية السطر.' : 'تعذر تنفيذ الأمر.'; }
 async function runSQL(src) {
   const Q = await loadSQL(), db = new Q.Database(); db.run('PRAGMA foreign_keys=ON'); const res = [];
   for (const s of splitSQL(src)) {
     const r = { ...s }; res.push(r); const name = re => (re.exec(s.sql) || [])[1]; let x;
     try {
+      if ((x = /^create\s+table\s+if\s+not\s+exists\s+(\w+)/i.exec(s.sql)) && db.exec(`SELECT 1 FROM sqlite_master WHERE lower(name)='${x[1].toLowerCase()}'`).length) { r.msg = `الجدول ~${x[1]}~ موجود من قبل، فلم يُنشأ مرة أخرى`; continue; }
       if ((x = /^(grant|revoke)\s+([\w\s,]+?)\s+on\s+(\w+)\s+(to|from)\s+(\w+)$/i.exec(s.sql))) { const g = /grant/i.test(x[1]); if (g !== /to/i.test(x[4])) throw new Error(`near "${x[4]}"`); db.exec('SELECT 1 FROM ' + x[3] + ' LIMIT 1'); r.msg = g ? `مُنحت ~${x[5]}~ صلاحية ~${x[2].toUpperCase()}~ على ~${x[3]}~` : `سُحبت صلاحية ~${x[2].toUpperCase()}~ من ~${x[5]}~`; continue; }
       if ((x = /^create\s+table\s+([_\d]\S*)/i.exec(s.sql))) { r.err = 'name'; r.ar = `الاسم ~${x[1].replace(/\(.*/, '')}~ لا يصح، لأن اسم الجدول يبدأ بحرف.`; continue; }
       if (/^select\b/i.test(s.sql) || /^with\b/i.test(s.sql)) { const st = db.prepare(s.sql); r.cols = st.getColumnNames(); r.rows = []; while (st.step() && r.rows.length < 200) r.rows.push(st.get().map(v => v === null ? null : String(v))); st.free(); continue; }
       db.run(s.sql.replace(/primary\s+key(?!\s*\()/gi, 'PRIMARY KEY NOT NULL')); const n = db.getRowsModified(); let t;
-      r.msg = (t = name(/^create\s+table\s+(\w+)/i)) ? `أُنشئ الجدول ~${t}~` : (t = name(/^insert\s+into\s+(\w+)/i)) ? `أُضيف سجل إلى ~${t}~` : (t = name(/^drop\s+table\s+(\w+)/i)) ? `حُذف الجدول ~${t}~ كله` : (t = name(/^alter\s+table\s+(\w+)/i)) ? `عُدّل تصميم الجدول ~${t}~` : /^delete/i.test(s.sql) ? `حُذفت ${n} من السجلات` : /^update/i.test(s.sql) ? `عُدّلت ${n} من السجلات` : 'تم التنفيذ';
+      r.msg = (t = name(/^create\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)/i)) ? `أُنشئ الجدول ~${t}~` : (t = name(/^insert\s+into\s+(\w+)/i)) ? `أُضيف سجل إلى ~${t}~` : (t = name(/^drop\s+table\s+(\w+)/i)) ? `حُذف الجدول ~${t}~ كله` : (t = name(/^alter\s+table\s+(\w+)/i)) ? `عُدّل تصميم الجدول ~${t}~` : /^delete/i.test(s.sql) ? `حُذفت ${n} من السجلات` : /^update/i.test(s.sql) ? `عُدّلت ${n} من السجلات` : 'تم التنفيذ';
     } catch (e) { r.err = e.message || String(e); r.ar = arErr(r.err); }
   } db.close(); return res;
 }
@@ -125,7 +127,7 @@ $('#sx').onclick = () => { stop(); step = -1; $('#steps').hidden = true; paintEd
 
 /* ---------- الأجزاء والأسئلة ---------- */
 function tabs() {
-  $('#progs').innerHTML = PROGS.map(p => { const n = p.parts.filter((_, k) => partDone(p, k)).length; return `<button type="button" data-prog="${p.id}" class="${p === P ? 'on' : ''}" aria-pressed="${p === P}"><b>${p.name}</b><small>${n === p.parts.length ? 'مكتمل ✓' : `${arn(n)} من ${arn(p.parts.length)} أجزاء`}</small></button>`; }).join('');
+  $('#progs').innerHTML = PROGS.map(p => { const n = p.parts.filter((_, k) => partDone(p, k)).length; return `<button type="button" data-prog="${p.id}" class="${p === P ? 'on' : ''}" aria-pressed="${p === P}"><b>${p.name}</b><small>${n === p.parts.length ? 'مكتمل ✓' : `${arn(n)} من ${arn(p.parts.length)} ${p.parts.length > 10 ? 'جزءًا' : 'أجزاء'}`}</small></button>`; }).join('');
   const ok = QS.filter(q => state(q) > 0).length, dn = QS.filter(state).length; $('#score').innerHTML = `<span class="ok">${arn(ok)} صحيحة</span><span class="no">${arn(dn - ok)} خاطئة</span>${S.streak > 1 ? `<span class="fire">🔥 ${arn(S.streak)}</span>` : ''}`; $('#pb').style.width = dn / QS.length * 100 + '%';
 }
 function guide() {

@@ -327,7 +327,7 @@ function vbParse(src, asp) {
 class Interp {
   constructor(lang, src, host = {}) {
     this.lang = lang; this.vb = lang === 'vb' || lang === 'asp'; this.php = lang === 'php'; this.java = lang === 'java'; this.asp = lang === 'asp';
-    this.host = host; this.out = ''; this.n = 0; this.trace = null; this.depth = 0; this.session = new Map(); this.cookies = new Map();
+    this.host = host; this.out = ''; this.n = 0; this.trace = null; this.depth = 0; this.session = new Map(); this.cookies = new Map(); this.consts = new Map([['FILTER_VALIDATE_EMAIL', 274], ['FILTER_VALIDATE_INT', 257]]);
     this.prog = this.vb ? vbParse(src, this.asp) : cParse(src, this.php); this.stat = {}; this.line = 1;
   }
   key(n) { return this.vb ? n.toLowerCase() : n; }
@@ -489,7 +489,7 @@ class Interp {
   getVar(n, e, quiet) {
     const c = this.find(n.n, e); if (c) { if (c.un) throw this.err(`المتغير ~${c.n}~ ليس له قيمة بعد.`, n.line); return c.v; }
     const t = e.fn.self; if (t instanceof O) { const f = t.f[this.key(n.n)]; if (f) return f.v; }
-    if (this.php) { if (n.n === '$_SESSION') return this.session; if (n.n === '$_COOKIE') return this.cookies; if (n.n === 'PHP_EOL') return '\n'; if (n.n[0] === '$') { if (quiet) return null; throw this.err(`المتغير ~${n.n}~ ليس له قيمة بعد. انتبهي لكتابة اسمه.`, n.line); } return new ST(n.n); }
+    if (this.php) { if (n.n === '$_SESSION') return this.session; if (n.n === '$_COOKIE') return this.cookies; if (n.n === 'PHP_EOL') return '\n'; if (this.consts.has(n.n)) return this.consts.get(n.n); if (/^(die|exit)$/i.test(n.n)) throw { stop: 1 }; if (n.n[0] === '$') { if (quiet) return null; throw this.err(`المتغير ~${n.n}~ ليس له قيمة بعد. انتبهي لكتابة اسمه.`, n.line); } return new ST(n.n); }
     if (this.vb) {
       const k = n.n.toLowerCase(); if (this.host.objs && this.host.objs[k]) return this.host.objs[k];
       const K = { vbcrlf: '\n', vbnewline: '\n', vbtab: '\t' }; if (k in K) return K[k];
@@ -504,7 +504,7 @@ class Interp {
     if (l.k === 'var') {
       const c = this.find(l.n, e); if (c) { if (c.con) throw this.err(`~${c.n}~ ثابت، فلا تتغير قيمته أثناء تنفيذ البرنامج.`, line); c.v = this.coerce(v, c.ty, line); c.un = false; return; }
       const t = e.fn.self; if (t instanceof O && t.f[this.key(l.n)]) { const f = t.f[this.key(l.n)]; f.v = this.coerce(v, f.ty, line); return; }
-      if (this.php || this.asp) { if (this.php && l.n[0] !== '$') throw this.err(`اسم المتغير في ~PHP~ يبدأ بالرمز ~$~.`, line); (this.php ? e : e.fn).v.set(this.key(l.n), { n: l.n, v }); return; }
+      if (this.php || this.asp) { if (this.php && this.consts.has(l.n)) throw this.err(`~${l.n}~ ثابت، فلا تتغير قيمته أثناء تنفيذ البرنامج.`, line); if (this.php && l.n[0] !== '$') throw this.err(`اسم المتغير في ~PHP~ يبدأ بالرمز ~$~.`, line); (this.php ? e : e.fn).v.set(this.key(l.n), { n: l.n, v }); return; }
       if (this.vb && this.host.objs && this.host.objs[this.key(l.n)]) throw this.err(`حددي الخاصية أولًا، مثل ~${l.n}.Text~.`, line);
       this.getVar(l, e); throw this.err(`لا يمكن وضع قيمة في ~${l.n}~.`, line);
     }
@@ -614,8 +614,10 @@ class Interp {
     const F = { strlen: () => new TextEncoder().encode(s(0)).length, mb_strlen: () => [...s(0)].length, gettype: () => ty(a[0]), strtoupper: () => s(0).toUpperCase(), strtolower: () => s(0).toLowerCase(), strrev: () => [...s(0)].reverse().join(''), ucfirst: () => s(0).charAt(0).toUpperCase() + s(0).slice(1), ucwords: () => s(0).replace(/\b\w/g, c => c.toUpperCase()), trim: () => s(0).trim(), str_repeat: () => s(0).repeat(Math.min(i(1), 5000)), str_replace: () => s(2).split(s(0)).join(s(1)), substr: () => { const t = s(0); let b = i(1); if (b < 0) b = Math.max(0, t.length + b); return a[2] == null ? t.slice(b) : i(2) < 0 ? t.slice(b, i(2)) : t.substr(b, i(2)); }, strpos: () => { const r = s(0).indexOf(s(1)); return r < 0 ? false : r; }, str_word_count: () => (s(0).match(/[A-Za-z'-]+/g) || []).length, htmlspecialchars: () => s(0).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), nl2br: () => s(0).replace(/\n/g, '<br>\n'),
       count: () => { if (!m) throw this.err('~count~ تحتاج مصفوفة.', L); return m.size; }, sort: () => reset([...m.values()].sort(cmp)), rsort: () => reset([...m.values()].sort((x, y) => cmp(y, x))), array_sum: () => [...m.values()].reduce((x, y) => this.bin('+', x, y, n), 0), array_reverse: () => new Map([...m.values()].reverse().map((x, j) => [j, x])), in_array: () => [...a[1].values()].some(x => this.bin('==', x, a[0], n)), implode: () => [...a[1].values()].map(x => this.str(x)).join(s(0)), explode: () => new Map(s(1).split(s(0)).map((x, j) => [j, x])), print_r: () => { this.print(m ? 'Array ( ' + [...m].map(([q, v]) => `[${q}] => ${this.str(v)} `).join('') + ')' : s(0)); return true; }, var_dump: () => { const t = ty(a[0]); this.print(t === 'string' ? `string(${s(0).length}) "${s(0)}"` : t === 'integer' ? `int(${s(0)})` : t === 'double' ? `float(${s(0)})` : t === 'boolean' ? `bool(${a[0]})` : t === 'NULL' ? 'NULL' : `array(${m.size})`); return null; },
       max: () => (m ? [...m.values()] : a).reduce((x, y) => cmp(x, y) < 0 ? y : x), min: () => (m ? [...m.values()] : a).reduce((x, y) => cmp(x, y) > 0 ? y : x), round: () => new D(+i(0).toFixed(a[1] == null ? 0 : i(1))), floor: () => new D(Math.floor(i(0))), ceil: () => new D(Math.ceil(i(0))), sqrt: () => new D(Math.sqrt(i(0))), pow: () => this.keep(a, Math.pow(i(0), i(1))), abs: () => this.keep(a, Math.abs(i(0))), intdiv: () => Math.trunc(i(0) / i(1)), rand: () => a.length ? i(0) + Math.floor(Math.random() * (i(1) - i(0) + 1)) : Math.floor(Math.random() * 1e6), time: () => Math.floor(Date.now() / 1000), date: () => new Date().toISOString().slice(0, 10), intval: () => Math.trunc(parseFloat(s(0)) || 0), floatval: () => new D(parseFloat(s(0)) || 0), strval: () => s(0), is_int: () => ty(a[0]) === 'integer', is_string: () => ty(a[0]) === 'string', is_numeric: () => a[0] !== '' && !isNaN(s(0)), is_bool: () => ty(a[0]) === 'boolean', is_array: () => !!m, empty: () => !this.truth(a[0], n),
+      define: () => { if (a.length < 2) throw this.err('~define~ تحتاج اسم الثابت وقيمته.', L); if (this.consts.has(s(0))) throw this.err(`الثابت ~${s(0)}~ معرّف من قبل، فلا تتغير قيمته.`, L); this.consts.set(s(0), a[1]); return true; }, die: () => { if (typeof a[0] === 'string') this.print(a[0]); throw { stop: 1 }; }, exit: () => F.die(),
+      filter_var: () => a[1] === 274 ? (/^[\w.+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(s(0)) ? a[0] : false) : a[1] === 257 ? (/^\s*[+-]?\d+\s*$/.test(s(0)) ? +s(0) : false) : s(0),
       session_start: () => { this.sess = true; return true; }, session_destroy: () => { this.session.clear(); return true; }, setcookie: () => { if (this.out.trim()) throw this.err('~setcookie()~ تُكتب قبل أي محتوى في الصفحة.', L); if (a[2] != null && i(2) && i(2) < Date.now() / 1000) this.cookies.delete(s(0)); else this.cookies.set(s(0), a[1] ?? ''); return true; } };
-    if (!F[k]) throw this.err(`الدالة ~${n.f.n}~ غير معروفة. تأكدي من كتابتها.`, L); if (!a.length && !['session_start', 'session_destroy', 'time', 'rand'].includes(k)) throw this.err(`~${n.f.n}~ تحتاج قيمة بين القوسين.`, L); if (['sort', 'rsort', 'array_sum', 'array_reverse'].includes(k) && !m) throw this.err(`~${n.f.n}~ تحتاج مصفوفة.`, L); return F[k]();
+    if (!F[k]) throw this.err(`الدالة ~${n.f.n}~ غير معروفة. تأكدي من كتابتها.`, L); if (!a.length && !['session_start', 'session_destroy', 'time', 'rand', 'die', 'exit'].includes(k)) throw this.err(`~${n.f.n}~ تحتاج قيمة بين القوسين.`, L); if (['sort', 'rsort', 'array_sum', 'array_reverse'].includes(k) && !m) throw this.err(`~${n.f.n}~ تحتاج مصفوفة.`, L); return F[k]();
   }
 }
 // تشغيل كامل يعيد النتيجة والخطأ

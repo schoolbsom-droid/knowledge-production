@@ -10,12 +10,13 @@ const ORD = {};
 const order = q => ORD[q.id] ||= q.tf ? [0, 1] : q.o.map((_, k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const isCode = s => !/[\u0600-\u06FF]/.test(s);
 const optHTML = s => /^-?[\d.]+$/.test(s) ? `<bdi dir="ltr">${arn(s)}</bdi>` : isCode(s) ? `<code dir="ltr">${esc(s)}</code>` : esc(arn(s));
+const PNAME = { 1: 'الجزء الأول', 2: 'الجزء الثاني', 3: 'الاختبار الشامل ٢' };
 const LANG = { sql: 'SQL', er: 'SQL', vb: 'VB.NET', tool: 'VB.NET', java: 'Java', web: 'PHP' };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- تلوين الكود ---------- */
 const HLW = {
-  sql: [/^(create|table|insert|into|values|select|from|where|between|and|or|not|is|null|distinct|order|group|by|asc|desc|join|on|as|alter|add|drop|column|rename|to|primary|foreign|key|references|grant|revoke|delete|update|set|in|like|having|inner|left|user)$/i, /^(number|varchar2?|char|date|long|integer|int)$/i],
+  sql: [/^(create|table|insert|into|values|select|from|where|between|and|or|not|is|null|distinct|order|group|by|asc|desc|join|on|as|alter|add|drop|column|rename|to|if|exists|unique|primary|foreign|key|references|grant|revoke|delete|update|set|in|like|having|inner|left|user)$/i, /^(number|varchar2?|char|date|long|integer|int)$/i],
   vb: [/^(module|class|sub|function|end|dim|as|const|if|then|else|elseif|for|each|to|step|next|while|do|loop|until|select|case|try|catch|finally|throw|return|public|private|byval|byref|new|and|or|not|xor|mod|true|false|nothing|in|exit|handles|me|mybase|set|imports|andalso|orelse|is)$/i, /^(integer|string|boolean|double|decimal|short|long|single|byte|sbyte|object|exception|eventargs|console|array|color|borderstyle|view|dialogresult|math|response|server|session)$/i],
   java: [/^(public|private|protected|static|void|class|new|int|double|boolean|char|float|long|short|byte|if|else|for|while|do|switch|case|default|break|continue|return|true|false|null|try|catch|finally|throw|import|final|this)$/, /^(String|System|Math|Integer|Double|Arrays)$/],
   php: [/^(echo|print|if|else|elseif|for|foreach|as|while|do|switch|case|default|break|continue|return|function|true|false|null|array|and|or|new)$/i, /^$/],
@@ -51,7 +52,7 @@ function explain(q, k) {
 }
 function cardBody(q) {
   const dn = q.id in S.a, k = S.a[q.id], long = !q.tf && q.o.some(o => o.length > 26);
-  return `<div class="meta"><span>السؤال ${arn(q.n)}</span><span>${q.p === 1 ? 'الجزء الأول' : 'الجزء الثاني'}</span><span>${TOPICS[q.k]}</span></div>
+  return `<div class="meta"><span>السؤال ${arn(q.n)}</span><span>${PNAME[q.p]}</span><span>${TOPICS[q.k]}</span></div>
     <h2 class="qt">${rich(q.t)}</h2>${q.q ? codeBox(LANG[q.k], q.q) : ''}
     <div class="opts ${long ? 'long' : ''}">${order(q).map(o => `<button type="button" data-o="${o}" ${dn ? 'disabled' : ''} class="${dn ? (o === q.a ? 'ok' : o === k ? (good(q, k) ? 'ok' : 'no') : 'dim') : ''}"><span>${optHTML(q.o[o])}</span>${dn && o === q.a ? '<b>✓</b>' : dn && o === k ? `<b>${good(q, k) ? '✓' : '✗'}</b>` : ''}</button>`).join('')}</div>
     ${dn ? explain(q, k) : ''}`;

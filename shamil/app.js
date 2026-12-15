@@ -1,6 +1,6 @@
 // صفحة الأسئلة
 'use strict';
-const FIL = [['all', 'كل الأسئلة', () => true], ['p1', 'الجزء الأول', q => q.p === 1], ['p2', 'الجزء الثاني', q => q.p === 2],
+const FIL = [['all', 'كل الأسئلة', () => true], ['p1', 'الجزء الأول', q => q.p === 1], ['p2', 'الجزء الثاني', q => q.p === 2], ['p3', PNAME[3], q => q.p === 3],
   ...Object.entries(TOPICS).map(([k, v]) => [k, v, q => q.k === k]), ['bad', 'أخطائي', q => state(q) < 0]];
 if (!FIL.some(f => f[0] === S.f)) S.f = 'all';
 let list = [], i = 0;
@@ -16,7 +16,7 @@ function head() {
   $('#score').innerHTML = `<span class="ok">${arn(ok)} صحيحة</span><span class="no">${arn(done - ok)} خاطئة</span><span>${arn(done)} من ${arn(QS.length)}</span>${S.streak > 1 ? `<span class="fire">🔥 ${arn(S.streak)}</span>` : ''}`;
   $('#pb').style.width = done / QS.length * 100 + '%';
   $('#flt').innerHTML = FIL.map(([k, t, fn]) => `<option value="${k}" ${k === S.f ? 'selected' : ''}>${t} (${arn(QS.filter(fn).length)})</option>`).join('');
-  $('#map').innerHTML = [1, 2].map(p => `<h3>${p === 1 ? 'الجزء الأول' : 'الجزء الثاني'}</h3><div class="nums">${QS.filter(q => q.p === p).map(q => `<button data-q="${q.id}" class="${['no', '', 'ok'][state(q) + 1]}${list[i] === q ? ' cur' : ''}" aria-label="السؤال ${q.n}${['، خاطئ', '', '، صحيح'][state(q) + 1]}">${arn(q.n)}</button>`).join('')}</div>`).join('');
+  $('#map').innerHTML = [1, 2, 3].map(p => `<h3>${PNAME[p]}</h3><div class="nums">${QS.filter(q => q.p === p).map(q => `<button data-q="${q.id}" class="${['no', '', 'ok'][state(q) + 1]}${list[i] === q ? ' cur' : ''}" aria-label="السؤال ${q.n}${['، خاطئ', '', '، صحيح'][state(q) + 1]}">${arn(q.n)}</button>`).join('')}</div>`).join('');
 }
 function paint() {
   const C = $('#card'); head();
