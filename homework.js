@@ -50,3 +50,5 @@ const put = (url, blob, show) => new Promise((ok, no) => {
   x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no('لم يكتمل الرفع، حاولي مرة أخرى.');
   x.onerror = () => no('انقطع الرفع، تأكدي من الإنترنت وحاولي مرة أخرى.'); x.send(blob);
 });
+// بطاقات «درجاتي» من api_my_grades
+const gradesHtml = r => !r.items.length ? '<p>لا توجد درجات مرصودة باسمكِ، أخبري المعلمة.</p>' : `<div class="gd">${r.items.map(i => `<div><span>${esc(i.t)}</span>${typeof i.v === 'number' ? `<b>${i.v ? ar(i.v) : 'صفر'}</b><small>من ${ar(i.of)}</small>` : `<em>${esc(i.v || 'لا توجد درجة')}</em>`}</div>`).join('')}</div><small>آخر تحديث للدرجات: ${hijri(r.at)}</small>`;

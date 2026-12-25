@@ -104,6 +104,7 @@ async function openProj() {
       const c = (await CLS).find(c => c.name === WHO.class); g('lc').value = g('rc').value = c.id;
       await Promise.all([g('lc').onchange(), g('rc').onchange()]); g('ln').value = g('rn').value = ME.student;
       if (g('rn').value) g('rn').onchange(); w.go('team');
+      if (GP) { g('tc').value = GP; await w.tview(); }   // كتبت أرقامها عند «درجاتي»، فلا نطلبها مرة ثانية
     }
   } catch (e) {}
   show(); if (!ss.code) g('tc')?.focus({preventScroll: true});
@@ -111,6 +112,14 @@ async function openProj() {
 document.querySelectorAll('nav [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 
 const on = i => !VIS || VIS.has(i + 1), shown = () => NB['g' + WHO.grade].map((_, i) => i).filter(on);
+// ---------- درجاتي: خاصة، فتظهر بعد أرقام السجل فقط، ولا تُحفظ الأرقام على الجهاز ----------
+let GP = '';
+$('gb').onclick = async () => {
+  const pin = en($('gp').value); if (!/^\d{4}$/.test(pin)) return msg('gm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
+  $('gb').disabled = true; msg('gm');
+  try { $('gr').innerHTML = gradesHtml(await rpc('api_my_grades', {p_student: ME.student, p_pin: pin})); GP = pin; } catch (e) { msg('gm', 'e', err(e)); $('gb').disabled = false; }
+};
+$('gp').onkeydown = e => { if (e.key === 'Enter') $('gb').click(); };
 // ---------- الحفظ التلقائي ----------
 let DIRTY = false, timer = 0, saving = null;
 function dirty() {
