@@ -234,15 +234,26 @@ footer{text-align:center;color:var(--on-sv);font-size:12px;padding:20px}
 .igrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;margin-bottom:3px;background:#f4eef6}
 .igrid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.igrid.wide img{aspect-ratio:4/3;object-fit:cover;object-position:top}
 .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:#FFF3C4;margin-inline-start:4px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;margin-top:16px}
+.bgrid a{display:block;text-decoration:none;color:inherit;background:#fff;border-radius:22px;overflow:hidden;border:1px solid var(--sc-mid);box-shadow:6px 6px 0 var(--c)}
+.bgrid img{display:block;width:100%;height:auto;border-bottom:1px solid var(--sc-mid)}
+.bgrid div{padding:12px 16px 16px}.bgrid b{display:block;font:400 24px/1.4 Lalezar,Rubik,sans-serif}
+.bgrid span{display:block;font-size:13px;color:var(--on-sv)}.bgrid i{display:block;font-style:normal;font-weight:500;color:var(--primary);margin-top:6px}
 </style></head><body>
 <header><div class="wrap"><div class="brand">مشاريع المتجر الإلكتروني<small>ثالث متوسط · المهارات الرقمية · أ. ابتسام الشهري</small></div></div></header>
 <nav><div class="wrap">
-  <button data-p="reg" class="on">سجّلي فريقك</button><button data-p="learn">الشرح</button><button data-p="team">صفحة فريقنا</button><button data-p="board">لوحة المتاجر</button><button data-p="tch" class="tch" hidden>صفحة المعلمة</button>
+  <button data-p="best" class="on">أفضل المشاريع</button><button data-p="reg">سجّلي فريقك</button><button data-p="learn">الشرح</button><button data-p="team">صفحة فريقنا</button><button data-p="board">لوحة المتاجر</button><button data-p="tch" class="tch" hidden>صفحة المعلمة</button>
 </div></nav>
 <main class="wrap">
 <div id="due"></div>
 <div id="notice"></div>
 <div id="boot" class="empty">جارٍ التحميل…</div>
+
+<!-- ═════ أفضل المشاريع (أول ما يظهر للطالبات) ═════ -->
+<section class="pg on" id="best"><h2>أفضل مشاريع المتجر الإلكتروني</h2>
+  <div class="sub">سبعة متاجر نالت الدرجة الكاملة. اضغطي أي متجر لتري واجهته وما تميّز به</div>
+  <div class="bgrid" id="bestg"></div>
+</section>
 
 <!-- ═════ الشرح ═════ -->
 <section class="pg" id="learn"><div class="card" style="max-width:760px">
@@ -358,6 +369,7 @@ footer{text-align:center;color:var(--on-sv);font-size:12px;padding:20px}
 </section>
 </main>
 <footer>المتوسطة الحادية والعشرون · المهارات الرقمية</footer>
+<script src="store-best.js"></script>
 <script>
 const SB = 'https://uautjfgslrfhceciqwyn.supabase.co/rest/v1/rpc/';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVhdXRqZmdzbHJmaGNlY2lxd3luIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyNjI3NzMsImV4cCI6MjEwODgzODc3M30.Dj1dYWNMwhp02hJEko8XnDD23Mi-gK-Q82BkICdrj_Q';   // مفتاح عام: الجداول مقفلة، والوصول عبر الدوال فقط
@@ -436,6 +448,8 @@ let P = null;          // بيانات المشروع
 const CR = () => P.criteria.filter(c => !c.bonus);
 const BONUS = () => P.criteria.find(c => c.bonus);
 
+$('bestg').innerHTML = BEST.map(t => `<a style="--c:${t[4]}" href="store-best.html#${t[0]}"><img src="store-best/${t[0]}-d.webp" width="1280" height="800" alt="واجهة متجر ${t[1]}"><div><b><bdi>${t[1]}</bdi></b><span>${t[2]} · ${t[5]}</span><i>${t[6]}</i></div></a>`).join('');
+
 // ---------- التنقل ----------
 function go(p) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
@@ -463,7 +477,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.data
   learn(); notice();
   // صفحة المعلمة ملف مستقل (store-teacher.html نسخة من هذا الملف بـ data-mode="teacher")، وتُحذف من صفحة الطالبات
   if (TMODE) { document.querySelector('nav').hidden = true; go('tch'); }
-  else { $('tch').remove(); const b = document.querySelector('nav .tch'); b.hidden = false; b.onclick = () => location.href = 'store-teacher.html'; go('reg'); }
+  else { $('tch').remove(); const b = document.querySelector('nav .tch'); b.hidden = false; b.onclick = () => location.href = 'store-teacher.html'; go('best'); }
 })();
 
 // ---------- تنبيه المعلمة ----------
