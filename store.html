@@ -624,7 +624,7 @@ async function tview(code) {
   }
   if (!SID()) { ss.set('code', null); return msg($('tbody'), 'w', 'ادخلي باسمكِ وآخر ٤ أرقام من سجلكِ المدني.'); }
   busy($('tgo'), true);
-  const [t, mine] = await Promise.all([rpc('api_team', {p_slug: SLUG, p_code: code}), rpc('api_my_teams', {p_slug: SLUG, p_code: code, p_student: SID()}), loadImgs()]);
+  const [t, mine, , mg] = await Promise.all([rpc('api_team', {p_slug: SLUG, p_code: code}), rpc('api_my_teams', {p_slug: SLUG, p_code: code, p_student: SID()}), loadImgs(), rpc('api_my_project', {p_slug: SLUG, p_code: code, p_student: SID()}).catch(() => null)]);
   busy($('tgo'), false);
   if (t.error || mine.error) { logout(); return msg($('tbody'), 'e', esc(t.error || mine.error)); }
   ss.set('code', code); $('tlog').hidden = true; BT = null;
@@ -640,9 +640,13 @@ async function tview(code) {
       <div class="chips" id="mk"><button class="chip on" data-k="grade">سؤال عن درجتي</button><button class="chip" data-k="note">تعليق أو ملاحظة</button></div>
       <textarea class="in" id="mb" rows="3" maxlength="1000" placeholder="اكتبي رسالتكِ…" style="margin-top:8px"></textarea>
       <div id="mm"></div><button class="btn" id="msend">إرسال للمعلمة</button><div id="ml"></div>`;
+  // الدرجة المعتمدة في «درجاتي» (خاصة بالطالبة)، وتظهر حتى قبل نشر النتيجة ليبقى تعديل الرابط متاحًا
+  const fin = mg && typeof mg.grade === 'number', own = fin && mg.own;
+  const tnote = n => n ? `<div class="note" style="font-size:17px;line-height:1.7;margin:0 0 14px"><b style="font-size:15px">ملاحظة المعلمة</b>${esc(n)}</div>` : '';
+  const finl = fin ? `<div class="msg o" style="font-size:16px;margin:0 0 12px">درجتكِ المعتمدة في «درجاتي»: <b>${ar(mg.grade)} من ${ar(mg.of)}</b></div>` : '';
   let body;
   if (!t.published) {
-    body = `
+    body = (own ? `<div class="big"><small>درجة المشروع</small><b>${ar(mg.grade)} / ${ar(mg.of)}</b></div>${tnote(mg.note)}` : finl) + `
       <div class="row"><div><label class="f">اسم الفريق</label><input class="in" id="tn" maxlength="40" value="${esc(t.name)}"></div>
         <div><label class="f">اسم المتجر</label><input class="in" id="ts" maxlength="40" value="${esc(t.store_name)}"></div></div>
       <label class="f">رابط المتجر</label><input class="in" id="tl" dir="ltr" placeholder="https://" value="${esc(t.store_url)}">
@@ -650,16 +654,17 @@ async function tview(code) {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tsave" style="flex:1">حفظ التعديل</button><button class="btn ghost" id="tdel" style="flex:0 0 auto">🗑 حذف المشروع</button></div>
       ${t.submitted_at ? `<div class="msg o">سُلِّم الرابط ✓ — ${dayName(t.submitted_at)} ${hijri(t.submitted_at)}</div>` : ''}
       ${ups}
-      <div class="note"><b>النتيجة</b>لم تُنشر بعد. ستظهر هنا بعد أن تقيّم المعلمة متجركن.</div>`;
+      ${own ? '' : '<div class="note"><b>النتيجة</b>لم تُنشر بعد. ستظهر هنا بعد أن تقيّم المعلمة متجركن.</div>'}`;
   } else {
     const res = t.result, sc = Object.fromEntries((res.scores || []).map(s => [s.criterion_id, +s.points]));
     const [lv] = level(+res.grade), groups = [];
     CR().forEach(c => { let g = groups.find(x => x.g === c.group); if (!g) groups.push(g = {g: c.group, p: 0, m: 0}); g.p += sc[c.id] || 0; g.m += +c.max; });
     body = `<div class="sub" style="margin:0">${url(t.store_url) ? `<a href="${esc(t.store_url)}" target="_blank" rel="noopener" style="color:var(--primary)">${esc(t.store_name || 'المتجر')} ↗</a>` : esc(t.store_name)}</div>
-      <div class="big"><small>درجة المشروع</small><b>${ar(+res.grade)} / ${ar(P.max_grade)}</b><br><span class="lv">${lv}</span>
+      <div class="big"><small>درجة تقييم المتجر</small><b>${ar(+res.grade)} / ${ar(P.max_grade)}</b><br><span class="lv">${lv}</span>
         <small style="display:inline;margin-right:6px">${RANKN[res.rank] ? 'الترتيب: ' + RANKN[res.rank] : 'الترتيب: ' + ar(res.rank)}${+res.bonus ? ' · نقاط التميّز +' + ar(+res.bonus) : ''}</small></div>
+      ${finl}${tnote(res.note)}
       <div class="crit">${groups.map(g => `<div><span>${esc(g.g)}</span><span class="stars">${stars(g.p, g.m)} <small>${ar(g.p)}/${ar(g.m)}</small></span></div>`).join('')}</div>
-      ${res.note ? `<div class="note"><b>ملاحظة المعلمة</b>${esc(res.note)}</div>` : ''}${ups}`;
+      ${ups}`;
   }
   $('tbody').innerHTML = bar + head + body + peer + '<div id="mycm"></div>' + msgs;
   // التنقل بين المشاريع + مشروع جديد
