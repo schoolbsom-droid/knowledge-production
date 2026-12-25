@@ -31,7 +31,7 @@ $('go2').onclick = async () => {
   $('go2').disabled = true; msg('lm2');
   try {
     await rpc('api_hw_mine', {p_student: student, p_pin: pin});
-    sessionStorage.hwin = JSON.stringify({student, pin}); $('p').value = ''; $('up').src = 'homework.html?v=3'; $('login').hidden = true; $('up').hidden = false;
+    sessionStorage.hwin = JSON.stringify({student, pin}); $('p').value = ''; $('up').src = 'homework.html?v=4'; $('login').hidden = true; $('up').hidden = false;
   } catch (e) { msg('lm2', 'e', err(e)); }
   $('go2').disabled = false;
 };

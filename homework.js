@@ -50,5 +50,10 @@ const put = (url, blob, show) => new Promise((ok, no) => {
   x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no('لم يكتمل الرفع، حاولي مرة أخرى.');
   x.onerror = () => no('انقطع الرفع، تأكدي من الإنترنت وحاولي مرة أخرى.'); x.send(blob);
 });
-// بطاقات «درجاتي» من api_my_grades
-const gradesHtml = r => !r.items.length ? '<p>لا توجد درجات مرصودة باسمكِ، أخبري المعلمة.</p>' : `<div class="gd">${r.items.map(i => `<div><span>${esc(i.t)}</span>${typeof i.v === 'number' ? `<b>${i.v ? ar(i.v) : 'صفر'}</b><small>من ${ar(i.of)}</small>` : `<em>${esc(i.v || 'لا توجد درجة')}</em>`}</div>`).join('')}</div><small>آخر تحديث للدرجات: ${hijri(r.at)}</small>`;
+// جدول «درجاتي» من api_my_grades: كل بند {t: العنوان، of: من، p1، p2} والقيمة رقم أو نص أو null
+const gradesHtml = r => {
+  if (!r.items.length) return '<p>لا توجد درجات مرصودة باسمكِ، أخبري المعلمة.</p>';
+  const cell = v => typeof v === 'number' ? `<b>${v ? ar(v) : 'صفر'}</b>` : `<span class="gw">${esc(v || 'لم تُرصد بعد')}</span>`;
+  const sum = k => { const n = Math.round(r.items.reduce((s, i) => s + (typeof i[k] === 'number' ? i[k] : 0), 0) * 100) / 100; return cell(n) + (r.items.some(i => i[k] == null) ? '<br><span class="gw">لم يكتمل</span>' : ''); };
+  return `<table class="gt"><thead><tr><th>البند</th><th>الدرجة<br>من</th><th>الفترة<br>الأولى</th><th>الفترة<br>الثانية</th></tr></thead><tbody>${r.items.map(i => `<tr><td>${esc(i.t)}</td><td>${ar(i.of)}</td><td>${cell(i.p1)}</td><td>${cell(i.p2)}</td></tr>`).join('')}</tbody><tfoot><tr><td>المجموع</td><td>${ar(r.items.reduce((s, i) => s + i.of, 0))}</td><td>${sum('p1')}</td><td>${sum('p2')}</td></tr></tfoot></table><small>آخر تحديث للدرجات: ${hijri(r.at)}</small>`;
+};

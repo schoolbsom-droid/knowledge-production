@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Lalezar&display=swap"><link rel="stylesheet" href="homework.css?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Lalezar&display=swap"><link rel="stylesheet" href="homework.css?v=3">
 <title>مذكرة الواجبات</title></head><body>
 <header><div><h1>مذكرة الواجبات</h1><p>المهارات الرقمية · أ. ابتسام الشهري</p></div></header>
 <main>
@@ -20,7 +20,7 @@
   <button class="p w" id="send" disabled>إرسال المذكرة</button></section>
 <section><h2>ما أرسلتِه</h2><div id="mine"></div></section>
 </div></main>
-<script src="homework.js?v=3"></script>
+<script src="homework.js?v=4"></script>
 <script>
 const MAXP = 60, MAXB = 25 * 1048576;
 let ME = null, PG = [], PDF = null, BUSY = false;   // PG = [{blob,w,h,url}]
@@ -45,7 +45,7 @@ async function enter(student, pin) {
   ME = {student, pin}; $('who').textContent = r.name + ' · ' + r.class;
   $('mine').innerHTML = r.items.length ? r.items.map(i => `<div class="it"><span><b>${esc(i.title)}</b><br><small>${info(i)}</small></span><button class="s d" data-d="${i.id}">حذف</button></div>`).join('') : '<small>لم ترسلي شيئًا بعد.</small>';
   $('login').hidden = true; $('home').hidden = false;
-  if (!$('gr').querySelector('.gd')) rpc('api_my_grades', {p_student: student, p_pin: pin}).then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e)));
+  if (!$('gr').querySelector('.gt')) rpc('api_my_grades', {p_student: student, p_pin: pin}).then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e)));
 }
 $('go').onclick = async () => {
   const pin = en($('p').value);
