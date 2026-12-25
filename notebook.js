@@ -61,10 +61,11 @@ function grades() { if (!$('gr').firstChild) $('gr').innerHTML = '<small>جار�
 async function practical() {
   const el = $('t5'); el.innerHTML = '<div class="none">جارٍ التحميل…</div>';
   try {
-    const i = (await myGrades()).items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
+    const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => [])]);   // صور عملها هي فقط
+    const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
     el.innerHTML = '<div><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
       ? `<div class="big">${ar(v)} من ${ar(i.of)}</div><p>رُصدت درجتكِ ✓</p>`
-      : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p><p>إذا لم تحضري الاختبار العملي فأكملي المعمل واحصلي على الشهادة، لتنالي ٣٠ درجة.</p><button class="p" data-t="1">افتحي المعمل</button>`) + '</section></div>'; goto();
+      : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p><p>إذا لم تحضري الاختبار العملي فأكملي المعمل واحصلي على الشهادة، لتنالي ٣٠ درجة.</p><button class="p" data-t="1">افتحي المعمل</button>`) + (ph.length ? `<h2 class="ph">${ph.length > 1 ? 'صور عملكِ في الاختبار' : 'صورة عملكِ في الاختبار'}</h2>` + ph.map((s, k) => `<img src="${esc(s)}" alt="عملكِ في الاختبار العملي ${ar(k + 1)}">`).join('') : '') + '</section></div>'; goto();
   } catch (e) { el.innerHTML = '<div><section id="pe"></section></div>'; msg('pe', 'e', err(e)); }
 }
 
