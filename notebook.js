@@ -44,19 +44,18 @@ $('out').onclick = async () => {
 };
 
 // ---------- الأزرار الستة ----------
-const TTL = ['', 'المعمل', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي', 'المعمل الكامل'];
+const TTL = ['', 'المعمل الافتراضي', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي'];
 const hwin = () => sessionStorage.hwin = JSON.stringify({student: ME.student, pin: PIN});
 function tab(t) {
-  if (!(t >= 0 && t <= 7)) t = 0; if (t === 7 && WHO.grade === 1) t = 1; close(); history.replaceState(null, '', '#' + t);
+  if (!(t >= 0 && t <= 6)) t = 0; close(); history.replaceState(null, '', '#' + t);
   $('ttl').textContent = TTL[t]; $('hm').classList.toggle('on', !t);
-  for (let i = 0; i <= 7; i++) $('t' + i).hidden = i !== t;
-  if (t === 1 && WHO.grade > 1) { if (!$('t1').querySelector('iframe')) practical(1); }   // ثاني وثالث: من اختبرت «تم»، ومن لم تختبر تكتب الكود
-  else if ((t === 1 || t === 7) && !$('t' + t).firstChild) openLab(t); else if (t === 2 && !$('t2').firstChild) openProj();
+  for (let i = 0; i <= 6; i++) $('t' + i).hidden = i !== t;
+  if (t === 1 && !$('t1').firstChild) openLab(1); else if (t === 2 && !$('t2').firstChild) openProj();
   else if (t === 3) NBUILT ||= Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {}).then(build);
   else if (t === 4 && !$('t4').firstChild) { hwin(); $('t4').innerHTML = '<iframe id="up" title="رفع صور المذكرة" src="homework.html?v=7"></iframe>'; }
-  else if (t === 5) practical(5); else if (t === 6) grades();
+  else if (t === 5) { if (!$('t5').querySelector('iframe')) practical(5); }   // من اختبرت «تم»، ومن لم تختبر تكتب الكود else if (t === 6) grades();
 }
-const goto = () => document.querySelectorAll('#t0 [data-t],#t1 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
+const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 $('hm').onclick = () => tab(0); goto();
 const myGrades = () => rpc('api_my_grades', {p_student: ME.student, p_pin: PIN});
 function grades() { if (!$('gr').firstChild) $('gr').innerHTML = '<small>جارٍ التحميل…</small>'; myGrades().then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e))); }
@@ -66,12 +65,11 @@ async function practical(t) {
     const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => [])]);   // صور عملها هي فقط
     const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
     if (typeof v !== 'number' && WHO.grade > 1) {
-      if (t !== 1) { el.innerHTML = ''; return el.hidden ? 0 : tab(1); }
-      hwin(); return el.innerHTML = '<iframe title="المعمل" allow="clipboard-write" src="code.html?v=1"></iframe>';
+      hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=2"></iframe>';
     }
     el.innerHTML = '<div class="pr"><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
       ? `<div class="big">تم ✓ ${ar(v)} من ${ar(i.of)}</div><p>أنجزتِ الاختبار العملي، ولا يلزمكِ كتابة كود.</p>` : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p>`)
-      + (WHO.grade > 1 ? '<button data-t="7">المعمل الكامل للتدريب</button>' : '')
+      + (WHO.grade > 1 ? '<button data-t="1">المعمل الافتراضي للتدريب</button>' : '')
       + (ph.length ? `<h2 class="ph">${ph.length > 1 ? 'صور عملكِ في الاختبار' : 'صورة عملكِ في الاختبار'}</h2>` + ph.map((s, k) => `<img src="${esc(s)}" alt="عملكِ في الاختبار العملي ${ar(k + 1)}">`).join('') : '') + '</section></div>'; goto();
   } catch (e) { el.innerHTML = `<div class="pr"><section id="pe${t}"></section></div>`; msg('pe' + t, 'e', err(e)); }
 }

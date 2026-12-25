@@ -74,9 +74,9 @@ async function run() {
   BUSY = false; $('run').disabled = false;
 }
 $('run').onclick = run;
-$('full').onclick = () => parent.tab(7);
+$('full').onclick = () => parent.tab(1);
 (async () => {
-  if (parent === window) return location.replace('notebook.html#1');   // الدخول بالأرقام من الصفحة الرئيسية
+  if (parent === window) return location.replace('notebook.html#5');   // الدخول بالأرقام من الصفحة الرئيسية
   try {
     ME = JSON.parse(sessionStorage.hwin); const r = await rpc('api_code_load', {p_student: ME.student, p_pin: ME.pin});
     ME.grade = r.grade; r.items.forEach(i => W[i.task] = i); $('lm').innerHTML = ''; $('app').hidden = false; open(tasks().find(k => !W[k]?.ok) || tasks()[0]); PY.load().catch(() => {});
