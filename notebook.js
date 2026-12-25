@@ -20,10 +20,14 @@ $('c').onchange = async () => {
     $('n').innerHTML = '<option value="">اختاري اسمكِ</option>' + s.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('n').disabled = false;
   } catch (e) { msg('lm', 'e', err(e)); }
 };
+const pick = on => { $('pick').hidden = !on; $('form').hidden = on; msg('lm'); scrollTo(0, 0); };
+$('b1').onclick = () => pick(false); $('back').onclick = () => pick(true); $('b2').onclick = () => { location.href = 'homework.html'; };
 const draft = () => 'nb_draft_' + ME.student;
-async function enter(student, pin) {
-  const r = await rpc('api_nb_load', {p_student: student, p_pin: pin});
-  ME = {student, pin}; WHO = r; D = r.data || {}; sessionStorage.nb = JSON.stringify(ME);
+async function enter(student) {
+  if (typeof NB === 'undefined') throw 'لم يكتمل تحميل المذكرة، حدّثي الصفحة وحاولي مرة أخرى.';
+  const r = await rpc('api_nb_load', {p_student: student});
+  ME = {student, pin: 'nb'};   // بدون رقم سري: لا يصل إلا إلى ملف المذكرة الإلكترونية
+  WHO = r; D = r.data || {}; sessionStorage.nb = JSON.stringify(ME);
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
   if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
   $('who').textContent = r.name + ' · ' + r.class; $('login').hidden = true; $('app').hidden = false;
@@ -31,20 +35,17 @@ async function enter(student, pin) {
   build(); tab(+location.hash.slice(1) || 1);
 }
 $('go').onclick = async () => {
-  const pin = en($('p').value);
   if (!$('n').value) return msg('lm', 'e', 'اختاري الفصل واسمكِ.');
-  if (!/^\d{4}$/.test(pin)) return msg('lm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
   $('go').disabled = true; msg('lm');
-  try { await enter(+$('n').value, pin); $('p').value = ''; } catch (e) { msg('lm', 'e', err(e)); }
+  try { await enter(+$('n').value); } catch (e) { msg('lm', 'e', err(e)); }
   $('go').disabled = false;
 };
-$('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 $('out').onclick = async () => {
   if (BUSY) return; close(); await save();
   if (DIRTY && !confirm('آخر إجاباتكِ لم تُحفظ بعد بسبب الاتصال. ستبقى على هذا الجهاز. هل تريدين الخروج؟')) return;
   sessionStorage.removeItem('nb'); onbeforeunload = null; location.hash = ''; location.reload();
 };
-try { const m = JSON.parse(sessionStorage.nb); enter(m.student, m.pin).catch(() => sessionStorage.removeItem('nb')); } catch (e) {}
+try { const m = JSON.parse(sessionStorage.nb); enter(m.student).catch(() => sessionStorage.removeItem('nb')); } catch (e) {}
 
 // ---------- الصفحات الثلاث ----------
 function tab(t) {
@@ -65,7 +66,7 @@ function dirty() {
 async function save() {
   clearTimeout(timer); if (saving) await saving; if (!DIRTY || !ME) return;
   DIRTY = false;
-  saving = rpc('api_nb_save', {p_student: ME.student, p_pin: ME.pin, p_data: D}).then(
+  saving = rpc('api_nb_save', {p_student: ME.student, p_data: D}).then(
     () => { if (!DIRTY) { localStorage.removeItem(draft()); count(); } },
     e => { DIRTY = true; $('st').textContent = 'لم يُحفظ بعد: ' + err(e); clearTimeout(timer); timer = setTimeout(save, 10000); });
   await saving; saving = null;
