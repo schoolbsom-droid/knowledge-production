@@ -28,23 +28,22 @@ nav #who{color:#E8DAEE;font-size:15px;margin-inline-start:auto}nav #out{border-c
 #edbar #ed{flex:1;width:auto;border:1px solid #7D6A85;border-radius:10px;padding:8px 12px;min-width:0}#edbar button{padding:8px 12px}#vb{flex:1;display:flex;gap:8px}#vb button{flex:1;font-size:20px}#vb .on{background:#1238B4;color:#fff}
 @media(max-width:760px){nav{padding:5px 8px}nav button,.tools button,.tools select{font-size:15px;padding:5px 10px}nav #who{display:none}nav #out{margin-inline-start:auto}.tools{gap:6px;padding:6px 8px}#dl small{display:none}#vb button{font-size:16px;padding:8px 4px;white-space:nowrap}#scr{padding:8px 4px 40vh}}
 #dl small{font-size:inherit;color:inherit}
-#pick>h2{text-align:center;font-size:26px;margin:4px 0 16px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-.two section{margin:0;display:flex;flex-direction:column;border-width:3px;padding:24px}.two h2{font-size:24px;line-height:1.5}.two u{text-decoration-thickness:3px;text-underline-offset:7px}.two p{margin:0;font-weight:500}.two ol{list-style:arabic-indic;margin:12px 0 4px;padding-inline-start:24px;flex:1}
-.no{border-color:#534057!important}.no u{color:#7A3E93}.yes{border-color:#C9A227!important;background:#FFFCEF!important}.yes u{color:#7A5C00}.yes button.p{background:#ECD571;border-color:#C9A227;color:#3D3000}.two button{font-size:19px}#form{max-width:720px;margin-inline:auto}
+#up{display:block;width:100%;height:100dvh;border:0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.two section{margin:0;display:flex;flex-direction:column;border-width:3px;padding:24px}.two h2{font-size:24px;line-height:1.5}.two u{text-decoration-thickness:3px;text-underline-offset:7px}.two p{margin:0;font-weight:500}.two .sp{flex:1}
+.no{border-color:#534057!important}.no u{color:#7A3E93}.yes{border-color:#C9A227!important;background:#FFFCEF!important}.yes u{color:#7A5C00}.yes button.p{background:#ECD571;border-color:#C9A227;color:#3D3000}.two button{font-size:19px}
 </style></head><body>
 <div id="login"><header><div><h1>مذكرتي الإلكترونية</h1><p>المهارات الرقمية · أ. ابتسام الشهري</p></div></header>
-<main class="wide"><div id="pick"><h2>أي طالبة أنتِ؟</h2>
-  <div class="two">
-    <section class="no"><h2>الطالبة التي <u>لم تطبع</u> الملزمة</h2><p>حلّي الملزمة هنا في الموقع، بدون طباعة.</p>
-      <ol><li>اختاري فصلكِ واسمكِ.</li><li>اكتبي إجاباتكِ على صفحات الملزمة.</li><li>اضغطي «إرسال للمعلمة».</li></ol><button class="p w" id="b1">لم أطبعها، أحلّها هنا</button></section>
-    <section class="yes"><h2>الطالبة التي <u>طبعت</u> الملزمة</h2><p>حلّيها بالقلم على الورق، ثم أرفقي صورها.</p>
-      <ol><li>صوّري صفحات الملزمة بعد الحل.</li><li>ادخلي باسمكِ وآخر ٤ أرقام من سجلكِ المدني.</li><li>أرفقي الصور واضغطي «إرسال المذكرة».</li></ol><button class="p w" id="b2">طبعتها، أرفق صورها</button></section>
-  </div></div>
-<section id="form" hidden><div class="top"><h2>ادخلي باسمكِ</h2><button class="s" id="back">رجوع</button></div>
-  <label for="c">الفصل</label><select id="c"><option value="">جارٍ التحميل…</option></select>
-  <label for="n">اسمكِ</label><select id="n" disabled><option value="">اختاري الفصل أولًا</option></select>
-  <small>تأكدي من اختيار اسمكِ أنتِ، فالإجابات تُحفظ باسم الطالبة المختارة.</small>
-  <div id="lm"></div><button class="p w" id="go">دخول</button></section></main></div>
+<main class="wide"><div class="two">
+  <section class="no"><h2>الطالبة التي <u>لم تطبع</u> الملزمة</h2><p>حلّي الملزمة هنا في الموقع، بدون طباعة.</p>
+    <label for="c">الفصل</label><select id="c"><option value="">جارٍ التحميل…</option></select>
+    <label for="n">اسمكِ</label><select id="n" disabled><option value="">اختاري الفصل أولًا</option></select>
+    <div class="sp"></div><div id="lm"></div><button class="p w" id="go">دخول وحلّ الملزمة</button></section>
+  <section class="yes"><h2>الطالبة التي <u>طبعت</u> الملزمة</h2><p>حلّيها على الورق وصوّري الصفحات، ثم أرفقيها هنا.</p>
+    <label for="c2">الفصل</label><select id="c2"><option value="">جارٍ التحميل…</option></select>
+    <label for="n2">اسمكِ</label><select id="n2" disabled><option value="">اختاري الفصل أولًا</option></select>
+    <label for="p">آخر ٤ أرقام من سجلكِ المدني</label><input id="p" dir="ltr" inputmode="numeric" maxlength="4" autocomplete="off">
+    <div class="sp"></div><div id="lm2"></div><button class="p w" id="go2">دخول وإرفاق الصور</button></section>
+</div></main></div>
+<iframe id="up" title="إرفاق صور الملزمة" hidden></iframe>
 <div id="app" hidden>
 <nav><button data-t="1">١ المعمل</button><button data-t="2">٢ المشروع</button><button data-t="3">٣ المذكرة</button><span id="who"></span><button id="out">خروج</button></nav>
 <div class="tab" id="t1" hidden></div><div class="tab" id="t2" hidden></div>
@@ -55,5 +54,5 @@ nav #who{color:#E8DAEE;font-size:15px;margin-inline-start:auto}nav #out{border-c
   <div id="scr"><div id="pages"></div></div>
 </div></div>
 <div id="edbar" hidden><button id="prev" aria-label="الخانة السابقة">→</button><span id="vb"><button data-v="1">✓ صح</button><button data-v="0">✗ خطأ</button><button data-v="">مسح</button></span><button id="next" aria-label="الخانة التالية">←</button><button class="p" id="okb">تم</button></div>
-<script src="homework.js?v=2"></script><script src="nb/pages.js?v=1"></script><script src="notebook.js?v=2"></script>
+<script src="homework.js?v=2"></script><script src="nb/pages.js?v=1"></script><script src="notebook.js?v=3"></script>
 </body></html>

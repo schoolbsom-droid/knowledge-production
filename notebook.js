@@ -6,22 +6,35 @@ const phone = () => matchMedia('(pointer:coarse)').matches || innerWidth < 760;
 
 // ---------- الدخول ----------
 (async () => {
+  let o, e1;
   try {
     const g = {}; (await rpc('api_hw_classes')).forEach(c => (g[c.grade] ||= []).push(c));
-    $('c').innerHTML = '<option value="">اختاري الفصل</option>' + Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
-  } catch (e) { $('c').innerHTML = '<option value="">—</option>'; msg('lm', 'e', err(e)); }
+    o = '<option value="">اختاري الفصل</option>' + Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
+  } catch (e) { o = '<option value="">—</option>'; e1 = err(e); }
+  for (const i of ['', '2']) { $('c' + i).innerHTML = o; if (e1) msg('lm' + i, 'e', e1); }
 })();
-$('c').onchange = async () => {
-  const v = $('c').value; msg('lm'); $('n').disabled = true;
-  if (!v) return $('n').innerHTML = '<option value="">اختاري الفصل أولًا</option>';
-  $('n').innerHTML = '<option value="">جارٍ التحميل…</option>';
+for (const i of ['', '2']) $('c' + i).onchange = async () => {   // القسمان بنفس الطريقة
+  const c = $('c' + i), n = $('n' + i), v = c.value; msg('lm' + i); n.disabled = true;
+  if (!v) return n.innerHTML = '<option value="">اختاري الفصل أولًا</option>';
+  n.innerHTML = '<option value="">جارٍ التحميل…</option>';
   try {
-    const s = await rpc('api_hw_students', {p_class: +v}); if (v !== $('c').value) return;
-    $('n').innerHTML = '<option value="">اختاري اسمكِ</option>' + s.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('n').disabled = false;
-  } catch (e) { msg('lm', 'e', err(e)); }
+    const s = await rpc('api_hw_students', {p_class: +v}); if (v !== c.value) return;
+    n.innerHTML = '<option value="">اختاري اسمكِ</option>' + s.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); n.disabled = false;
+  } catch (e) { msg('lm' + i, 'e', err(e)); }
 };
-const pick = on => { $('pick').hidden = !on; $('form').hidden = on; msg('lm'); scrollTo(0, 0); };
-$('b1').onclick = () => pick(false); $('back').onclick = () => pick(true); $('b2').onclick = () => { location.href = 'homework.html'; };
+// قسم «طبعت الملزمة»: الإرفاق يظهر في الصفحة نفسها
+$('go2').onclick = async () => {
+  const pin = en($('p').value), student = +$('n2').value;
+  if (!student) return msg('lm2', 'e', 'اختاري الفصل واسمكِ.');
+  if (!/^\d{4}$/.test(pin)) return msg('lm2', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
+  $('go2').disabled = true; msg('lm2');
+  try {
+    await rpc('api_hw_mine', {p_student: student, p_pin: pin});
+    sessionStorage.hwin = JSON.stringify({student, pin}); $('p').value = ''; $('up').src = 'homework.html?v=3'; $('login').hidden = true; $('up').hidden = false;
+  } catch (e) { msg('lm2', 'e', err(e)); }
+  $('go2').disabled = false;
+};
+$('p').onkeydown = e => { if (e.key === 'Enter') $('go2').click(); };
 const draft = () => 'nb_draft_' + ME.student;
 async function enter(student) {
   if (typeof NB === 'undefined') throw 'لم يكتمل تحميل المذكرة، حدّثي الصفحة وحاولي مرة أخرى.';
@@ -32,7 +45,7 @@ async function enter(student) {
   if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
   $('who').textContent = r.name + ' · ' + r.class; $('login').hidden = true; $('app').hidden = false;
   await Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {});
-  build(); tab(+location.hash.slice(1) || 1);
+  build(); tab(+location.hash.slice(1) || 3);   // تفتح على المذكرة مباشرة
 }
 $('go').onclick = async () => {
   if (!$('n').value) return msg('lm', 'e', 'اختاري الفصل واسمكِ.');

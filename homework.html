@@ -54,7 +54,12 @@ $('go').onclick = async () => {
   $('go').disabled = false;
 };
 $('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
-$('out').onclick = () => { if (!BUSY) location.reload(); };
+const IN = parent !== window;   // داخل صفحة «مذكرتي الإلكترونية»
+$('out').onclick = () => { if (!BUSY) (IN ? parent : window).location.reload(); };
+if (IN) {
+  document.querySelector('header').hidden = true;
+  try { const m = JSON.parse(sessionStorage.hwin); sessionStorage.removeItem('hwin'); $('login').hidden = true; enter(m.student, m.pin).catch(e => { $('login').hidden = false; msg('lm', 'e', err(e)); }); } catch (e) {}
+}
 $('mine').onclick = async e => {
   const b = e.target.closest('[data-d]'); if (!b || !confirm('حذف هذا الملف؟')) return;
   b.disabled = true;
