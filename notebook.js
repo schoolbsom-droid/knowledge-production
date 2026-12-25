@@ -24,37 +24,45 @@ for (const i of ['', '2']) $('c' + i).onchange = async () => {   // القسما
   } catch (e) { msg('lm' + i, 'e', err(e)); }
 };
 // قسم «طبعت الملزمة»: الإرفاق يظهر في الصفحة نفسها
-$('go2').onclick = async () => {
+async function go2(t) {
   const pin = en($('p').value), student = +$('n2').value;
   if (!student) return msg('lm2', 'e', 'اختاري الفصل واسمكِ.');
   if (!/^\d{4}$/.test(pin)) return msg('lm2', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
-  $('go2').disabled = true; msg('lm2');
+  lock(true); msg('lm2');
   try {
     await rpc('api_hw_mine', {p_student: student, p_pin: pin});
-    sessionStorage.hwin = JSON.stringify({student, pin}); $('p').value = ''; $('up').src = 'homework.html?v=4'; $('login').hidden = true; $('up').hidden = false;
-  } catch (e) { msg('lm2', 'e', err(e)); }
-  $('go2').disabled = false;
-};
+    sessionStorage.hwin = JSON.stringify({student, pin}); await enter(student, t, pin); $('p').value = '';
+  } catch (e) { sessionStorage.removeItem('hwin'); msg('lm2', 'e', err(e)); }
+  lock(false);
+}
+const lock = v => document.querySelectorAll('.two button').forEach(b => b.disabled = v);
+$('go2').onclick = () => go2(3); document.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => go2(+b.dataset.go2));
 $('p').onkeydown = e => { if (e.key === 'Enter') $('go2').click(); };
 const draft = () => 'nb_draft_' + ME.student;
-async function enter(student) {
+let GP = '';   // أرقام السجل: في الذاكرة فقط، ولا تُحفظ على الجهاز
+async function enter(student, t, pin) {   // pin: لقسم «طبعت الملزمة» فقط
   if (typeof NB === 'undefined') throw 'لم يكتمل تحميل المذكرة، حدّثي الصفحة وحاولي مرة أخرى.';
   const r = await rpc('api_nb_load', {p_student: student}), cfg = await rpc('api_lab_cfg', {p_lab: 'notebook-g' + r.grade});
   VIS = cfg && Array.isArray(cfg.pages) && cfg.pages.length ? new Set(cfg.pages) : null;   // الصفحات التي اختارتها المعلمة
   ME = {student, pin: 'nb'};   // بدون رقم سري: لا يصل إلا إلى ملف المذكرة الإلكترونية
   WHO = r; D = r.data || {}; sessionStorage.nb = JSON.stringify(ME);
+  if (pin) {   // طبعت الملزمة: صفحة المذكرة هي إرفاق الصور
+    GP = pin; sessionStorage.removeItem('nb'); D = {}; $('t3').classList.add('photo'); $('up').hidden = false; $('up').src = 'homework.html?v=5';
+    $('who').textContent = r.name + ' · ' + r.class; $('login').hidden = true; $('app').hidden = false; return tab(t);
+  }
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
   if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
   $('who').textContent = r.name + ' · ' + r.class; $('login').hidden = true; $('app').hidden = false;
   await Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {});
-  build(); tab(+location.hash.slice(1) || 3);   // تفتح على المذكرة مباشرة
+  build(); tab(t || +location.hash.slice(1) || 3);   // تفتح على المذكرة مباشرة
 }
-$('go').onclick = async () => {
+async function go1(t) {
   if (!$('n').value) return msg('lm', 'e', 'اختاري الفصل واسمكِ.');
-  $('go').disabled = true; msg('lm');
-  try { await enter(+$('n').value); } catch (e) { msg('lm', 'e', err(e)); }
-  $('go').disabled = false;
-};
+  lock(true); msg('lm');
+  try { await enter(+$('n').value, t); } catch (e) { msg('lm', 'e', err(e)); }
+  lock(false);
+}
+$('go').onclick = () => go1(3); document.querySelectorAll('[data-go1]').forEach(b => b.onclick = () => go1(+b.dataset.go1));
 $('out').onclick = async () => {
   if (BUSY) return; close(); await save();
   if (DIRTY && !confirm('آخر إجاباتكِ لم تُحفظ بعد بسبب الاتصال. ستبقى على هذا الجهاز. هل تريدين الخروج؟')) return;
@@ -113,7 +121,6 @@ document.querySelectorAll('nav [data-t]').forEach(b => b.onclick = () => tab(+b.
 
 const on = i => !VIS || VIS.has(i + 1), shown = () => NB['g' + WHO.grade].map((_, i) => i).filter(on);
 // ---------- درجاتي: خاصة، فتظهر بعد أرقام السجل فقط، ولا تُحفظ الأرقام على الجهاز ----------
-let GP = '';
 $('gb').onclick = async () => {
   const pin = en($('gp').value); if (!/^\d{4}$/.test(pin)) return msg('gm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
   $('gb').disabled = true; msg('gm');

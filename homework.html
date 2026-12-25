@@ -59,7 +59,7 @@ $('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 const IN = parent !== window;   // داخل صفحة «مذكرتي الإلكترونية»
 $('out').onclick = () => { if (!BUSY) (IN ? parent : window).location.reload(); };
 if (IN) {
-  document.querySelector('header').hidden = true;
+  document.querySelector('header').hidden = $('out').hidden = true;   // الخروج من الشريط العلوي
   try { const m = JSON.parse(sessionStorage.hwin); sessionStorage.removeItem('hwin'); $('login').hidden = true; enter(m.student, m.pin).catch(e => { $('login').hidden = false; msg('lm', 'e', err(e)); }); } catch (e) {}
 }
 $('mine').onclick = async e => {
