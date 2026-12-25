@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Lalezar&display=swap"><link rel="stylesheet" href="homework.css?v=3">
+<title>المعمل</title>
+<style>
+main{max-width:860px;padding-top:16px}code,pre,.ed,.out{font-family:Consolas,"Courier New",monospace;direction:ltr;text-align:left}
+#tb{display:flex;gap:8px;margin-bottom:14px}#tb button{flex:1}#tb .on{background:#ECD571;border-color:#C9A227;color:#3D3000}
+.out:empty{display:none}ol{list-style:arabic-indic;margin:0 0 6px;padding-inline-start:24px}li{margin:2px 0}li code{background:#F1EAF5;border-radius:6px;padding:1px 6px;unicode-bidi:isolate}
+.goal{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.goal>div{flex:1 1 270px}.goal pre{margin:0;background:#2B2030;color:#ECD571;border-radius:10px;padding:10px 16px;font-size:17px;line-height:1.3}.goal figure{flex:0 1 230px;margin:0}.goal figcaption{font-size:15px;color:#5E4D66;margin-bottom:4px}.goal svg{width:100%;display:block;border-radius:8px}
+.ed{display:flex;border:2px solid #534057;border-radius:12px;overflow:hidden;background:#fff}.ed pre{margin:0;padding:12px 8px;background:#F1EAF5;color:#5E4D66;text-align:right;min-width:38px;user-select:none}
+.ed textarea{flex:1;min-width:0;border:0;outline:0;resize:none;padding:12px;white-space:pre;overflow-x:auto;overflow-y:hidden;color:#2B2030;background:#fff}.ed pre,.ed textarea{font:17px/1.6 Consolas,"Courier New",monospace;direction:ltr}.ed textarea{text-align:left}
+.ed:focus-within{box-shadow:0 0 0 3px #ECD571}#keys{display:flex;gap:6px;flex-wrap:wrap;direction:ltr;margin:8px 0}#keys button{padding:4px 12px;font:600 17px Consolas,monospace;border-color:#D9CADF}
+.out{background:#2B2030;color:#fff;border-radius:10px;padding:12px 16px;min-height:60px;max-height:340px;overflow:auto;white-space:pre-wrap;font-size:17px;line-height:1.35}.out .err{color:#FFB4AB}.out .sys{color:#C9B3D6}
+.tkwin{border:1px solid #999;border-radius:8px 8px 0 0;background:#f4f4f4;max-width:100%;width:max-content;overflow:auto;margin:10px auto 0;direction:ltr}.tkwin .tt{background:#dcdcdc;font:12px Segoe UI,sans-serif;color:#333;padding:3px 8px;display:flex;gap:6px;align-items:center}.tkwin .tt i{width:9px;height:9px;border-radius:50%;background:#e66}.tkwin canvas{display:block;max-width:100%}
+.act{display:flex;gap:8px;margin-top:4px}.act .p{flex:1;padding:12px;font-size:19px}h3{font-size:17px;margin:14px 0 6px}
+</style></head><body><main>
+<div id="lm"><small>جارٍ التحميل…</small></div>
+<div id="app" hidden><div id="tb"></div>
+<section><h2 id="tt"></h2><div class="goal" id="goal"></div></section>
+<section><h2>اكتبي الكود هنا</h2><div class="ed"><pre id="ln">1</pre><textarea id="ed" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" wrap="off" maxlength="6000" aria-label="الكود"></textarea></div>
+<div id="keys" aria-label="رموز سريعة"></div><div class="act"><button class="p" id="run">▶ تشغيل</button><button id="clr">مسح</button></div>
+<div id="res" hidden><h3>الناتج</h3><div class="out" id="out"></div><div id="tk"></div></div><div id="msg" aria-live="polite"></div></section>
+<p style="text-align:center"><button id="full">المعمل الكامل: التدريب والشهادة</button></p></div></main>
+<script src="homework.js?v=4"></script><script src="pylab/py.js?v=26"></script><script src="code.js?v=1"></script></body></html>

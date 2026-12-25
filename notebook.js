@@ -44,29 +44,36 @@ $('out').onclick = async () => {
 };
 
 // ---------- الأزرار الستة ----------
-const TTL = ['', 'المعمل', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي'];
+const TTL = ['', 'المعمل', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي', 'المعمل الكامل'];
+const hwin = () => sessionStorage.hwin = JSON.stringify({student: ME.student, pin: PIN});
 function tab(t) {
-  if (!(t >= 0 && t <= 6)) t = 0; close(); history.replaceState(null, '', '#' + t);
+  if (!(t >= 0 && t <= 7)) t = 0; if (t === 7 && WHO.grade === 1) t = 1; close(); history.replaceState(null, '', '#' + t);
   $('ttl').textContent = TTL[t]; $('hm').classList.toggle('on', !t);
-  for (let i = 0; i <= 6; i++) $('t' + i).hidden = i !== t;
-  if (t === 1 && !$('t1').firstChild) openLab(); else if (t === 2 && !$('t2').firstChild) openProj();
+  for (let i = 0; i <= 7; i++) $('t' + i).hidden = i !== t;
+  if (t === 1 && WHO.grade > 1) { if (!$('t1').querySelector('iframe')) practical(1); }   // ثاني وثالث: من اختبرت «تم»، ومن لم تختبر تكتب الكود
+  else if ((t === 1 || t === 7) && !$('t' + t).firstChild) openLab(t); else if (t === 2 && !$('t2').firstChild) openProj();
   else if (t === 3) NBUILT ||= Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {}).then(build);
-  else if (t === 4 && !$('t4').firstChild) { sessionStorage.hwin = JSON.stringify({student: ME.student, pin: PIN}); $('t4').innerHTML = '<iframe id="up" title="رفع صور المذكرة" src="homework.html?v=7"></iframe>'; }
-  else if (t === 5) practical(); else if (t === 6) grades();
+  else if (t === 4 && !$('t4').firstChild) { hwin(); $('t4').innerHTML = '<iframe id="up" title="رفع صور المذكرة" src="homework.html?v=7"></iframe>'; }
+  else if (t === 5) practical(5); else if (t === 6) grades();
 }
-const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
+const goto = () => document.querySelectorAll('#t0 [data-t],#t1 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 $('hm').onclick = () => tab(0); goto();
 const myGrades = () => rpc('api_my_grades', {p_student: ME.student, p_pin: PIN});
 function grades() { if (!$('gr').firstChild) $('gr').innerHTML = '<small>جارٍ التحميل…</small>'; myGrades().then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e))); }
-async function practical() {
-  const el = $('t5'); el.innerHTML = '<div class="none">جارٍ التحميل…</div>';
+async function practical(t) {
+  const el = $('t' + t); el.innerHTML = '<div class="none">جارٍ التحميل…</div>';
   try {
     const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => [])]);   // صور عملها هي فقط
     const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
-    el.innerHTML = '<div><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
-      ? `<div class="big">${ar(v)} من ${ar(i.of)}</div><p>رُصدت درجتكِ ✓</p>`
-      : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p><p>إذا لم تحضري الاختبار العملي فأكملي المعمل واحصلي على الشهادة، لتنالي ٣٠ درجة.</p><button class="p" data-t="1">افتحي المعمل</button>`) + (ph.length ? `<h2 class="ph">${ph.length > 1 ? 'صور عملكِ في الاختبار' : 'صورة عملكِ في الاختبار'}</h2>` + ph.map((s, k) => `<img src="${esc(s)}" alt="عملكِ في الاختبار العملي ${ar(k + 1)}">`).join('') : '') + '</section></div>'; goto();
-  } catch (e) { el.innerHTML = '<div><section id="pe"></section></div>'; msg('pe', 'e', err(e)); }
+    if (typeof v !== 'number' && WHO.grade > 1) {
+      if (t !== 1) { el.innerHTML = ''; return el.hidden ? 0 : tab(1); }
+      hwin(); return el.innerHTML = '<iframe title="المعمل" allow="clipboard-write" src="code.html?v=1"></iframe>';
+    }
+    el.innerHTML = '<div class="pr"><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
+      ? `<div class="big">تم ✓ ${ar(v)} من ${ar(i.of)}</div><p>أنجزتِ الاختبار العملي، ولا يلزمكِ كتابة كود.</p>` : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p>`)
+      + (WHO.grade > 1 ? '<button data-t="7">المعمل الكامل للتدريب</button>' : '')
+      + (ph.length ? `<h2 class="ph">${ph.length > 1 ? 'صور عملكِ في الاختبار' : 'صورة عملكِ في الاختبار'}</h2>` + ph.map((s, k) => `<img src="${esc(s)}" alt="عملكِ في الاختبار العملي ${ar(k + 1)}">`).join('') : '') + '</section></div>'; goto();
+  } catch (e) { el.innerHTML = `<div class="pr"><section id="pe${t}"></section></div>`; msg('pe' + t, 'e', err(e)); }
 }
 
 // الطالبة دخلت مرة واحدة: المعمل والمشروع يفتحان على صفحتها
@@ -75,10 +82,11 @@ function frame(el, u, title) {
   el.innerHTML = wait; const f = document.createElement('iframe'); f.title = title; f.allow = 'clipboard-write;fullscreen'; f.hidden = true; f.src = u; el.append(f);
   return new Promise(ok => f.onload = () => ok({w: f.contentWindow, show: () => { el.querySelector('.none')?.remove(); f.hidden = false; }}));
 }
-async function openLab() {
+async function openLab(t) {
+  const box = $('t' + t);
   const sid = ME.student, lab = LABID[WHO.grade], key = lab + '-v1', raw = localStorage[key]; let old = {}; try { old = JSON.parse(raw) || {}; } catch (e) {}
   localStorage[key] = '{"user":null,"p":{}}';   // حتى لا يبدأ المعمل باسم طالبة سابقة على نفس الجهاز
-  const {w, show} = await frame($('t1'), LAB[WHO.grade], 'المعمل');
+  const {w, show} = await frame(box, LAB[WHO.grade], 'المعمل');
   try {
     if (w.eval('typeof LESSONS + typeof vTeach + typeof go') !== 'objectfunctionfunction') throw 0;   // ملف ناقص بسبب الاتصال
     for (let i = 0; !(w.document.getElementById('lc')?.options.length > 1) && i < 20; i++) await new Promise(r => setTimeout(r, 200));
@@ -87,7 +95,7 @@ async function openLab() {
     w.eval(`Object.assign(S, ${JSON.stringify({user: {cls: WHO.class, cid: c.id, sid, name: WHO.name}, p: best.p || {}, self: best.self || {}, cele: best.cele || {}})}); localStorage.setItem(STORE, JSON.stringify(S)); sync(true); go('map')`);
   } catch (e) {   // لا نفتح المعمل باسم غيرها، ونعيد ما كان محفوظًا على الجهاز
     if (raw == null) localStorage.removeItem(key); else localStorage[key] = raw;
-    $('t1').innerHTML = '<div class="none"><h2>تعذّر فتح المعمل</h2><p>تأكدي من الإنترنت ثم حاولي مرة أخرى.</p><button class="p">إعادة المحاولة</button></div>'; return $('t1').querySelector('button').onclick = openLab;
+    box.innerHTML = '<div class="none"><h2>تعذّر فتح المعمل</h2><p>تأكدي من الإنترنت ثم حاولي مرة أخرى.</p><button class="p">إعادة المحاولة</button></div>'; return box.querySelector('button').onclick = () => openLab(t);
   }
   show();
 }
