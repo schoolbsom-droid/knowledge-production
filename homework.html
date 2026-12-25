@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Lalezar&display=swap"><link rel="stylesheet" href="homework.css?v=1">
+<title>مذكرة الواجبات</title></head><body>
+<header><div><h1>مذكرة الواجبات</h1><p>المهارات الرقمية · أ. ابتسام الشهري</p></div></header>
+<main>
+<section id="login"><h2>ادخلي باسمكِ</h2>
+  <label for="c">الفصل</label><select id="c"><option value="">جارٍ التحميل…</option></select>
+  <label for="n">اسمكِ</label><select id="n" disabled><option value="">اختاري الفصل أولًا</option></select>
+  <label for="p">آخر ٤ أرقام من سجلكِ المدني</label><input id="p" dir="ltr" inputmode="numeric" maxlength="4" autocomplete="off">
+  <div id="lm"></div><button class="p w" id="go">دخول</button></section>
+<div id="home" hidden>
+<section><div class="top"><h2 id="who"></h2><button class="s" id="out">خروج</button></div>
+  <label for="t">عنوان المرفق</label><input id="t" maxlength="80" value="مذكرة الواجبات">
+  <label>صفحات المذكرة</label>
+  <label class="pick">📷 صوّري الصفحات أو اختاريها<small>يمكنكِ اختيار عدة صور معًا، أو ملف PDF واحد</small><input type="file" id="f" accept="image/*,application/pdf" multiple></label>
+  <div class="pgs" id="pgs"></div>
+  <div class="bar" id="bar" hidden><i id="bi"></i></div><div id="sm"></div>
+  <button class="p w" id="send" disabled>إرسال المذكرة</button></section>
+<section><h2>ما أرسلتِه</h2><div id="mine"></div></section>
+</div></main>
+<script src="homework.js?v=1"></script>
+<script>
+const MAXP = 60, MAXB = 25 * 1048576;
+let ME = null, PG = [], PDF = null, BUSY = false;   // PG = [{blob,w,h,url}]
+
+(async () => {
+  try {
+    const g = {}; (await rpc('api_hw_classes')).forEach(c => (g[c.grade] ||= []).push(c));
+    $('c').innerHTML = '<option value="">اختاري الفصل</option>' + Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
+  } catch (e) { $('c').innerHTML = '<option value="">—</option>'; msg('lm', 'e', err(e)); }
+})();
+$('c').onchange = async () => {
+  const v = $('c').value; msg('lm'); $('n').disabled = true;
+  if (!v) return $('n').innerHTML = '<option value="">اختاري الفصل أولًا</option>';
+  $('n').innerHTML = '<option value="">جارٍ التحميل…</option>';
+  try {
+    const s = await rpc('api_hw_students', {p_class: +v}); if (v !== $('c').value) return;
+    $('n').innerHTML = '<option value="">اختاري اسمكِ</option>' + s.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('n').disabled = false;
+  } catch (e) { msg('lm', 'e', err(e)); }
+};
+async function enter(student, pin) {
+  const r = await rpc('api_hw_mine', {p_student: student, p_pin: pin});
+  ME = {student, pin}; $('who').textContent = r.name + ' · ' + r.class;
+  $('mine').innerHTML = r.items.length ? r.items.map(i => `<div class="it"><span><b>${esc(i.title)}</b><br><small>${info(i)}</small></span><button class="s d" data-d="${i.id}">حذف</button></div>`).join('') : '<small>لم ترسلي شيئًا بعد.</small>';
+  $('login').hidden = true; $('home').hidden = false;
+}
+$('go').onclick = async () => {
+  const pin = en($('p').value);
+  if (!$('n').value) return msg('lm', 'e', 'اختاري الفصل واسمكِ.');
+  if (!/^\d{4}$/.test(pin)) return msg('lm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
+  $('go').disabled = true; msg('lm');
+  try { await enter(+$('n').value, pin); $('p').value = ''; } catch (e) { msg('lm', 'e', err(e)); }
+  $('go').disabled = false;
+};
+$('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('out').onclick = () => { if (!BUSY) location.reload(); };
+$('mine').onclick = async e => {
+  const b = e.target.closest('[data-d]'); if (!b || !confirm('حذف هذا الملف؟')) return;
+  b.disabled = true;
+  try { await drive({a: 'del', ...ME, id: +b.dataset.d}); await enter(ME.student, ME.pin); msg('sm', 'o', 'حُذف الملف.'); } catch (x) { b.disabled = false; msg('sm', 'e', err(x)); }
+};
+
+// ---------- الصفحات ----------
+async function shrink(f) {
+  const url = URL.createObjectURL(f), im = new Image();
+  try {
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; });
+    const k = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .75)); if (!blob) throw 0;
+    return {blob, w: c.width, h: c.height, url: URL.createObjectURL(blob)};
+  } finally { URL.revokeObjectURL(url); }
+}
+async function addFiles(fs) {
+  msg('sm'); const pdf = fs.find(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); let bad = 0;
+  if (pdf) {
+    if (fs.length > 1 || PG.length) return msg('sm', 'e', 'أرسلي ملف PDF وحده، أو الصور وحدها.');
+    if (pdf.size > MAXB) return msg('sm', 'e', 'حجم الملف أكبر من ٢٥ ميجا.');
+    PDF = pdf;
+  } else {
+    PDF = null; $('send').disabled = true; BUSY = true;
+    for (const f of fs) {
+      if (PG.length >= MAXP) { msg('sm', 'e', `الحد الأعلى ${ar(MAXP)} صفحة في كل إرسال.`); break; }
+      msg('sm', 'i', 'جارٍ تجهيز الصور…');
+      try { PG.push(await shrink(f)); } catch (e) { bad++; }
+    }
+    BUSY = false; if (PG.length < MAXP || !bad) msg('sm'); if (bad) msg('sm', 'e', `تعذّر فتح ${ar(bad)} من الصور. صوّريها من جديد أو احفظيها بصيغة JPG.`);
+  }
+  draw();
+}
+$('f').onchange = async () => { const fs = [...$('f').files]; $('f').value = ''; if (fs.length && !BUSY) await addFiles(fs); };
+function draw() {
+  $('pgs').innerHTML = PDF ? `<div class="pg">📄 ${esc(PDF.name)}<div><button data-x="pdf">إزالة</button></div></div>` : PG.map((p, i) => `<div class="pg"><img src="${p.url}" alt="صفحة ${ar(i + 1)}">صفحة ${ar(i + 1)}<div>${i ? `<button data-u="${i}" aria-label="تقديم الصفحة">→</button>` : ''}<button data-x="${i}" aria-label="حذف الصفحة">✕</button>${i < PG.length - 1 ? `<button data-u="${i + 1}" aria-label="تأخير الصفحة">←</button>` : ''}</div></div>`).join('');
+  $('send').disabled = BUSY || !(PDF || PG.length);
+}
+$('pgs').onclick = e => {
+  const b = e.target.closest('button'); if (!b || BUSY) return; const {x, u} = b.dataset;
+  if (x === 'pdf') PDF = null; else if (x != null) URL.revokeObjectURL(PG.splice(+x, 1)[0].url); else [PG[u - 1], PG[u]] = [PG[u], PG[u - 1]];
+  draw();
+};
+// يجمع الصور في ملف PDF واحد (كل صورة صفحة A4)
+async function toPdf(pages) {
+  const enc = new TextEncoder(), out = [], off = []; let n = 0;
+  const w = d => { const b = typeof d === 'string' ? enc.encode(d) : d; out.push(b); n += b.length; };
+  const obj = (i, f) => { off[i] = n; w(i + ' 0 obj\n'); f(); w('\nendobj\n'); };
+  w('%PDF-1.4\n');
+  obj(1, () => w('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2, () => w(`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => 3 + i * 3 + ' 0 R').join(' ')}]>>`));
+  for (let i = 0; i < pages.length; i++) {
+    const p = pages[i], id = 3 + i * 3, L = p.w > p.h, W = L ? 842 : 595, H = L ? 595 : 842, k = Math.min(W / p.w, H / p.h), iw = p.w * k, ih = p.h * k;
+    const c = `q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${((W - iw) / 2).toFixed(2)} ${((H - ih) / 2).toFixed(2)} cm /I Do Q`, data = new Uint8Array(await p.blob.arrayBuffer());
+    obj(id, () => w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${id + 2} 0 R>>>>/Contents ${id + 1} 0 R>>`));
+    obj(id + 1, () => w(`<</Length ${c.length}>>stream\n${c}\nendstream`));
+    obj(id + 2, () => { w(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${data.length}>>stream\n`); w(data); w('\nendstream'); });
+  }
+  const x = n; w(`xref\n0 ${off.length}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(out, {type: 'application/pdf'});
+}
+const put = (url, blob, show) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest(); x.open('PUT', url); x.upload.onprogress = e => show(e.loaded / blob.size);
+  x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no('لم يكتمل الرفع، حاولي مرة أخرى.');
+  x.onerror = () => no('انقطع الرفع، تأكدي من الإنترنت وحاولي مرة أخرى.'); x.send(blob);
+});
+async function send() {
+  const title = $('t').value.trim(); if (!title) return msg('sm', 'e', 'اكتبي عنوان المرفق.');
+  BUSY = true; draw(); $('bar').hidden = false; $('bi').style.width = '3%'; msg('sm', 'i', 'جارٍ الإرسال… لا تغلقي الصفحة.'); onbeforeunload = () => true;
+  try {
+    const n = PDF ? null : PG.length, blob = PDF || await toPdf(PG);
+    if (blob.size > MAXB) throw 'مجموع الصفحات أكبر من ٢٥ ميجا، أرسليها على دفعتين.';
+    const s = await drive({a: 'start', ...ME, title, size: blob.size, origin: location.origin});
+    const id = await put(s.url, blob, k => $('bi').style.width = 3 + k * 87 + '%');
+    await drive({a: 'done', ...ME, title, id, pages: n}); $('bi').style.width = '100%';
+    PG.forEach(p => URL.revokeObjectURL(p.url)); PG = []; PDF = null; msg('sm', 'o', 'وصلت مذكرتكِ للمعلمة ✓');
+    await enter(ME.student, ME.pin).catch(() => {});
+  } catch (e) { msg('sm', 'e', err(e)); }
+  BUSY = false; onbeforeunload = null; $('bar').hidden = true; draw();
+}
+$('send').onclick = send;
+</script></body></html>
