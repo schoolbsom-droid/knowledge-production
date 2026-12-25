@@ -4,14 +4,9 @@
 <title>مذكرة الواجبات</title></head><body>
 <header><div><h1>مذكرة الواجبات</h1><p>المهارات الرقمية · أ. ابتسام الشهري</p></div></header>
 <main>
-<section id="login"><div class="top"><h2>ادخلي باسمكِ</h2><button class="s" onclick="location.href='notebook.html'">رجوع</button></div><small>هذه الصفحة للطالبة التي طبعت الملزمة وحلّتها على الورق.</small>
-  <label for="c">الفصل</label><select id="c"><option value="">جارٍ التحميل…</option></select>
-  <label for="n">اسمكِ</label><select id="n" disabled><option value="">اختاري الفصل أولًا</option></select>
-  <label for="p">آخر ٤ أرقام من سجلكِ المدني</label><input id="p" dir="ltr" inputmode="numeric" maxlength="4" autocomplete="off">
-  <div id="lm"></div><button class="p w" id="go">دخول</button></section>
+<section id="login"><div id="lm"><small>جارٍ التحميل…</small></div></section>
 <div id="home" hidden>
-<section><h2>درجاتي</h2><div id="gr"><small>جارٍ التحميل…</small></div></section>
-<section><div class="top"><h2 id="who"></h2><button class="s" id="out">خروج</button></div>
+<section><div class="top"><h2 id="who"></h2></div>
   <label for="t">عنوان المرفق</label><input id="t" maxlength="80" value="مذكرة الواجبات">
   <label>صفحات المذكرة</label>
   <label class="pick">📷 صوّري الصفحات أو اختاريها<small>يمكنكِ اختيار عدة صور معًا، أو ملف PDF واحد</small><input type="file" id="f" accept="image/*,application/pdf" multiple></label>
@@ -25,42 +20,17 @@
 const MAXP = 60, MAXB = 25 * 1048576;
 let ME = null, PG = [], PDF = null, BUSY = false;   // PG = [{blob,w,h,url}]
 
-(async () => {
-  try {
-    const g = {}; (await rpc('api_hw_classes')).forEach(c => (g[c.grade] ||= []).push(c));
-    $('c').innerHTML = '<option value="">اختاري الفصل</option>' + Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
-  } catch (e) { $('c').innerHTML = '<option value="">—</option>'; msg('lm', 'e', err(e)); }
-})();
-$('c').onchange = async () => {
-  const v = $('c').value; msg('lm'); $('n').disabled = true;
-  if (!v) return $('n').innerHTML = '<option value="">اختاري الفصل أولًا</option>';
-  $('n').innerHTML = '<option value="">جارٍ التحميل…</option>';
-  try {
-    const s = await rpc('api_hw_students', {p_class: +v}); if (v !== $('c').value) return;
-    $('n').innerHTML = '<option value="">اختاري اسمكِ</option>' + s.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('n').disabled = false;
-  } catch (e) { msg('lm', 'e', err(e)); }
-};
 async function enter(student, pin) {
   const r = await rpc('api_hw_mine', {p_student: student, p_pin: pin});
   ME = {student, pin}; $('who').textContent = r.name + ' · ' + r.class;
   $('mine').innerHTML = r.items.length ? r.items.map(i => `<div class="it"><span><b>${esc(i.title)}</b><br><small>${info(i)}</small></span><button class="s d" data-d="${i.id}">حذف</button></div>`).join('') : '<small>لم ترسلي شيئًا بعد.</small>';
   $('login').hidden = true; $('home').hidden = false;
-  if (!$('gr').querySelector('.gt')) rpc('api_my_grades', {p_student: student, p_pin: pin}).then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e)));
 }
-$('go').onclick = async () => {
-  const pin = en($('p').value);
-  if (!$('n').value) return msg('lm', 'e', 'اختاري الفصل واسمكِ.');
-  if (!/^\d{4}$/.test(pin)) return msg('lm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
-  $('go').disabled = true; msg('lm');
-  try { await enter(+$('n').value, pin); $('p').value = ''; } catch (e) { msg('lm', 'e', err(e)); }
-  $('go').disabled = false;
-};
-$('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
-const IN = parent !== window;   // داخل صفحة «مذكرتي الإلكترونية»
-$('out').onclick = () => { if (!BUSY) (IN ? parent : window).location.reload(); };
-if (IN) {
-  document.querySelector('header').hidden = $('out').hidden = true;   // الخروج من الشريط العلوي
-  try { const m = JSON.parse(sessionStorage.hwin); sessionStorage.removeItem('hwin'); $('login').hidden = true; enter(m.student, m.pin).catch(e => { $('login').hidden = false; msg('lm', 'e', err(e)); }); } catch (e) {}
+// تُفتح من داخل notebook.html فقط: الدخول بالأرقام هناك
+if (parent === window) location.replace('notebook.html#4');
+else {
+  document.querySelector('header').hidden = true;
+  try { const m = JSON.parse(sessionStorage.hwin); enter(m.student, m.pin).catch(e => msg('lm', 'e', err(e))); } catch (e) { msg('lm', 'e', 'ادخلي من جديد.'); }
 }
 $('mine').onclick = async e => {
   const b = e.target.closest('[data-d]'); if (!b || !confirm('حذف هذا الملف؟')) return;

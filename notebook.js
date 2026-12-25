@@ -4,80 +4,71 @@ const TITLE = 'المذكرة (حل إلكتروني)', PEN = '#1238B4', W = 140
 let ME = null, WHO = {}, VIS = null, D = {}, F = [], CUR = null, SEL = null, BUSY = false;
 const phone = () => matchMedia('(pointer:coarse)').matches || innerWidth < 760;
 
-// ---------- الدخول ----------
+// ---------- الدخول: آخر ٤ أرقام من السجل فقط ----------
 const CLS = rpc('api_hw_classes'); CLS.catch(() => {});
-(async () => {
-  let o, e1;
+let PIN = '', NBUILT = null;
+const lock = v => document.querySelectorAll('#login button').forEach(b => b.disabled = v);
+async function login() {
+  if ($('go').disabled) return;
+  const pin = en($('p').value); $('pick').innerHTML = ''; msg('lm');
+  if (!/^\d{4}$/.test(pin)) return msg('lm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
+  lock(true);
   try {
-    const g = {}; (await CLS).forEach(c => (g[c.grade] ||= []).push(c));
-    o = '<option value="">اختاري الفصل</option>' + Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
-  } catch (e) { o = '<option value="">—</option>'; e1 = err(e); }
-  for (const i of ['', '2']) { $('c' + i).innerHTML = o; if (e1) msg('lm' + i, 'e', e1); }
-})();
-for (const i of ['', '2']) $('c' + i).onchange = async () => {   // القسمان بنفس الطريقة
-  const c = $('c' + i), n = $('n' + i), v = c.value; msg('lm' + i); n.disabled = true;
-  if (!v) return n.innerHTML = '<option value="">اختاري الفصل أولًا</option>';
-  n.innerHTML = '<option value="">جارٍ التحميل…</option>';
-  try {
-    const s = await rpc('api_hw_students', {p_class: +v}); if (v !== c.value) return;
-    n.innerHTML = '<option value="">اختاري اسمكِ</option>' + s.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); n.disabled = false;
-  } catch (e) { msg('lm' + i, 'e', err(e)); }
-};
-// قسم «طبعت الملزمة»: الإرفاق يظهر في الصفحة نفسها
-async function go2(t) {
-  const pin = en($('p').value), student = +$('n2').value;
-  if (!student) return msg('lm2', 'e', 'اختاري الفصل واسمكِ.');
-  if (!/^\d{4}$/.test(pin)) return msg('lm2', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
-  lock(true); msg('lm2');
-  try {
-    await rpc('api_hw_mine', {p_student: student, p_pin: pin});
-    sessionStorage.hwin = JSON.stringify({student, pin}); await enter(student, t, pin); $('p').value = '';
-  } catch (e) { sessionStorage.removeItem('hwin'); msg('lm2', 'e', err(e)); }
+    const r = await rpc('api_who', {p_pin: pin});
+    if (r.length === 1) await enter(r[0].id, pin);
+    else {   // الأرقام نفسها لأكثر من طالبة
+      $('pick').innerHTML = '<label>اختاري اسمكِ</label>' + r.map(s => `<button data-s="${s.id}">${esc(s.name)} · ${esc(s.class)}</button>`).join('');
+      $('pick').onclick = async e => { const b = e.target.closest('[data-s]'); if (!b) return; lock(true); try { await enter(+b.dataset.s, pin); } catch (x) { msg('lm', 'e', err(x)); } lock(false); };
+    }
+  } catch (e) { msg('lm', 'e', err(e)); }
   lock(false);
 }
-const lock = v => document.querySelectorAll('.two button').forEach(b => b.disabled = v);
-$('go2').onclick = () => go2(3); document.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => go2(+b.dataset.go2));
-$('p').onkeydown = e => { if (e.key === 'Enter') $('go2').click(); };
+$('go').onclick = login; $('p').onkeydown = e => { if (e.key === 'Enter') login(); };
+$('p').oninput = () => { if (en($('p').value).length === 4) login(); };
 const draft = () => 'nb_draft_' + ME.student;
-let GP = '';   // أرقام السجل: في الذاكرة فقط، ولا تُحفظ على الجهاز
-async function enter(student, t, pin) {   // pin: لقسم «طبعت الملزمة» فقط
-  if (typeof NB === 'undefined') throw 'لم يكتمل تحميل المذكرة، حدّثي الصفحة وحاولي مرة أخرى.';
+async function enter(student, pin) {
+  if (typeof NB === 'undefined') throw 'لم يكتمل تحميل الصفحة، حدّثيها وحاولي مرة أخرى.';
   const r = await rpc('api_nb_load', {p_student: student}), cfg = await rpc('api_lab_cfg', {p_lab: 'notebook-g' + r.grade});
   VIS = cfg && Array.isArray(cfg.pages) && cfg.pages.length ? new Set(cfg.pages) : null;   // الصفحات التي اختارتها المعلمة
-  ME = {student, pin: 'nb'};   // بدون رقم سري: لا يصل إلا إلى ملف المذكرة الإلكترونية
-  WHO = r; D = r.data || {}; sessionStorage.nb = JSON.stringify(ME);
-  if (pin) {   // طبعت الملزمة: صفحة المذكرة هي إرفاق الصور
-    GP = pin; sessionStorage.removeItem('nb'); D = {}; $('t3').classList.add('photo'); $('up').hidden = false; $('up').src = 'homework.html?v=5';
-    $('who').textContent = r.name + ' · ' + r.class; $('login').hidden = true; $('app').hidden = false; return tab(t);
-  }
+  ME = {student, pin: 'nb'};   // المذكرة الإلكترونية لا تصل إلا إلى ملفها
+  PIN = pin; WHO = r; D = r.data || {}; sessionStorage.me = JSON.stringify({student, pin});
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
   if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
-  $('who').textContent = r.name + ' · ' + r.class; $('login').hidden = true; $('app').hidden = false;
-  await Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {});
-  build(); tab(t || +location.hash.slice(1) || 3);   // تفتح على المذكرة مباشرة
+  $('p').value = ''; $('who').textContent = r.name + ' · ' + r.class; $('hi').textContent = 'أهلًا ' + r.name; $('login').hidden = true; $('app').hidden = false;
+  tab(+location.hash.slice(1) || 0);
 }
-async function go1(t) {
-  if (!$('n').value) return msg('lm', 'e', 'اختاري الفصل واسمكِ.');
-  lock(true); msg('lm');
-  try { await enter(+$('n').value, t); } catch (e) { msg('lm', 'e', err(e)); }
-  lock(false);
-}
-$('go').onclick = () => go1(3); document.querySelectorAll('[data-go1]').forEach(b => b.onclick = () => go1(+b.dataset.go1));
 $('out').onclick = async () => {
   if (BUSY) return; close(); await save();
   if (DIRTY && !confirm('آخر إجاباتكِ لم تُحفظ بعد بسبب الاتصال. ستبقى على هذا الجهاز. هل تريدين الخروج؟')) return;
-  for (const k of ['nb', 'code', 'sid', 'nbproj']) sessionStorage.removeItem(k); onbeforeunload = null; location.hash = ''; location.reload();
+  for (const k of ['me', 'nb', 'code', 'sid', 'nbproj', 'hwin']) sessionStorage.removeItem(k); onbeforeunload = null; history.replaceState(null, '', location.pathname + location.search); location.reload();
 };
-try { const m = JSON.parse(sessionStorage.nb); enter(m.student).catch(() => sessionStorage.removeItem('nb')); } catch (e) {}
 
-// ---------- الصفحات الثلاث ----------
+// ---------- الأزرار الستة ----------
+const TTL = ['', 'المعمل', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي'];
 function tab(t) {
-  if (t < 1 || t > 3) t = 1; close(); history.replaceState(null, '', '#' + t);
-  document.querySelectorAll('nav [data-t]').forEach(b => b.classList.toggle('on', +b.dataset.t === t));
-  for (const i of [1, 2, 3]) $('t' + i).hidden = i !== t;
+  if (!(t >= 0 && t <= 6)) t = 0; close(); history.replaceState(null, '', '#' + t);
+  $('ttl').textContent = TTL[t]; $('hm').classList.toggle('on', !t);
+  for (let i = 0; i <= 6; i++) $('t' + i).hidden = i !== t;
   if (t === 1 && !$('t1').firstChild) openLab(); else if (t === 2 && !$('t2').firstChild) openProj();
+  else if (t === 3) NBUILT ||= Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {}).then(build);
+  else if (t === 4 && !$('t4').firstChild) { sessionStorage.hwin = JSON.stringify({student: ME.student, pin: PIN}); $('t4').innerHTML = '<iframe id="up" title="رفع صور المذكرة" src="homework.html?v=7"></iframe>'; }
+  else if (t === 5) practical(); else if (t === 6) grades();
 }
-// الطالبة اختارت اسمها مرة واحدة: المعمل والمشروع يفتحان على صفحتها
+const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
+$('hm').onclick = () => tab(0); goto();
+const myGrades = () => rpc('api_my_grades', {p_student: ME.student, p_pin: PIN});
+function grades() { if (!$('gr').firstChild) $('gr').innerHTML = '<small>جارٍ التحميل…</small>'; myGrades().then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e))); }
+async function practical() {
+  const el = $('t5'); el.innerHTML = '<div class="none">جارٍ التحميل…</div>';
+  try {
+    const i = (await myGrades()).items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
+    el.innerHTML = '<div><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
+      ? `<div class="big">${ar(v)} من ${ar(i.of)}</div><p>رُصدت درجتكِ ✓</p>`
+      : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p><p>إذا لم تحضري الاختبار العملي فأكملي المعمل واحصلي على الشهادة، لتنالي ٣٠ درجة.</p><button class="p" data-t="1">افتحي المعمل</button>`) + '</section></div>'; goto();
+  } catch (e) { el.innerHTML = '<div><section id="pe"></section></div>'; msg('pe', 'e', err(e)); }
+}
+
+// الطالبة دخلت مرة واحدة: المعمل والمشروع يفتحان على صفحتها
 const LABID = {1: 'pylab-g1', 2: 'pylab-g2t1', 3: 'pylab-g3'}, wait = '<div class="none">جارٍ فتح صفحتكِ…</div>';
 function frame(el, u, title) {
   el.innerHTML = wait; const f = document.createElement('iframe'); f.title = title; f.allow = 'clipboard-write;fullscreen'; f.hidden = true; f.src = u; el.append(f);
@@ -101,7 +92,7 @@ async function openLab() {
 }
 async function openProj() {
   const el = $('t2'), u = PROJ[WHO.grade], ss = sessionStorage;
-  if (!u) return el.innerHTML = '<div class="none"><h2>لا يوجد مشروع مطلوب الآن</h2><p>إذا أضافت المعلمة مشروعًا لصفكِ فسيظهر هنا.</p></div>';
+  if (!u) { el.innerHTML = '<div class="none"><h2>مشروعكِ هو حلّ واجبات المذكرة</h2><p>درجة المشروع مرتبطة بحلّ واجبات المذكرة كاملة. حلّيها هنا في الموقع، أو صوّريها من الورق وأرفقيها.</p><button class="p" data-t="3">المذكرة الإلكترونية</button> <button data-t="4">رفع المذكرة صور</button></div>'; return goto(); }
   if (ss.nbproj !== String(ME.student)) for (const k of ['code', 'sid', 'nbproj']) ss.removeItem(k);
   const {w, show} = await frame(el, u, 'المشروع'), g = i => w.document.getElementById(i);
   try {
@@ -112,21 +103,14 @@ async function openProj() {
       const c = (await CLS).find(c => c.name === WHO.class); g('lc').value = g('rc').value = c.id;
       await Promise.all([g('lc').onchange(), g('rc').onchange()]); g('ln').value = g('rn').value = ME.student;
       if (g('rn').value) g('rn').onchange(); w.go('team');
-      if (GP) { g('tc').value = GP; await w.tview(); }   // كتبت أرقامها عند «درجاتي»، فلا نطلبها مرة ثانية
+      g('tc').value = g('rp').value = PIN; await w.tview();   // لا تُكتب الأرقام مرة ثانية
     }
   } catch (e) {}
-  show(); if (!ss.code) g('tc')?.focus({preventScroll: true});
+  show();
 }
 document.querySelectorAll('nav [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 
 const on = i => !VIS || VIS.has(i + 1), shown = () => NB['g' + WHO.grade].map((_, i) => i).filter(on);
-// ---------- درجاتي: خاصة، فتظهر بعد أرقام السجل فقط، ولا تُحفظ الأرقام على الجهاز ----------
-$('gb').onclick = async () => {
-  const pin = en($('gp').value); if (!/^\d{4}$/.test(pin)) return msg('gm', 'e', 'اكتبي آخر ٤ أرقام من سجلكِ المدني.');
-  $('gb').disabled = true; msg('gm');
-  try { $('gr').innerHTML = gradesHtml(await rpc('api_my_grades', {p_student: ME.student, p_pin: pin})); GP = pin; } catch (e) { msg('gm', 'e', err(e)); $('gb').disabled = false; }
-};
-$('gp').onkeydown = e => { if (e.key === 'Enter') $('gb').click(); };
 // ---------- الحفظ التلقائي ----------
 let DIRTY = false, timer = 0, saving = null;
 function dirty() {
@@ -317,3 +301,5 @@ $('send').onclick = () => job(async () => {
   for (const i of old) await drive({a: 'del', ...ME, id: i.id}).catch(() => {});   // تبقى آخر نسخة فقط
   msg('nm', 'o', 'وصلت مذكرتكِ للمعلمة ✓ يمكنكِ إكمال الحل وإرسالها مرة أخرى، وتحلّ النسخة الجديدة محل السابقة.');
 });
+try { const m = JSON.parse(sessionStorage.me); enter(m.student, m.pin).catch(() => sessionStorage.removeItem('me')); } catch (e) {}
+$('p').focus();
