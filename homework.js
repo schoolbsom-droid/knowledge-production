@@ -27,3 +27,26 @@ async function drive(o) {   // نص عادي حتى لا يطلب المتصفح
   return j;
 }
 const err = e => typeof e === 'string' ? e : 'حدث خطأ، حاولي مرة أخرى.';
+// يجمع الصور في ملف PDF واحد (كل صورة صفحة A4)
+async function toPdf(pages) {
+  const enc = new TextEncoder(), out = [], off = []; let n = 0;
+  const w = d => { const b = typeof d === 'string' ? enc.encode(d) : d; out.push(b); n += b.length; };
+  const obj = (i, f) => { off[i] = n; w(i + ' 0 obj\n'); f(); w('\nendobj\n'); };
+  w('%PDF-1.4\n');
+  obj(1, () => w('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2, () => w(`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => 3 + i * 3 + ' 0 R').join(' ')}]>>`));
+  for (let i = 0; i < pages.length; i++) {
+    const p = pages[i], id = 3 + i * 3, L = p.w > p.h, W = L ? 842 : 595, H = L ? 595 : 842, k = Math.min(W / p.w, H / p.h), iw = p.w * k, ih = p.h * k;
+    const c = `q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${((W - iw) / 2).toFixed(2)} ${((H - ih) / 2).toFixed(2)} cm /I Do Q`, data = new Uint8Array(await p.blob.arrayBuffer());
+    obj(id, () => w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${id + 2} 0 R>>>>/Contents ${id + 1} 0 R>>`));
+    obj(id + 1, () => w(`<</Length ${c.length}>>stream\n${c}\nendstream`));
+    obj(id + 2, () => { w(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${data.length}>>stream\n`); w(data); w('\nendstream'); });
+  }
+  const x = n; w(`xref\n0 ${off.length}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(out, {type: 'application/pdf'});
+}
+const put = (url, blob, show) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest(); x.open('PUT', url); x.upload.onprogress = e => show(e.loaded / blob.size);
+  x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no('لم يكتمل الرفع، حاولي مرة أخرى.');
+  x.onerror = () => no('انقطع الرفع، تأكدي من الإنترنت وحاولي مرة أخرى.'); x.send(blob);
+});

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Lalezar&display=swap"><link rel="stylesheet" href="homework.css?v=1">
+<title>مذكرتي الإلكترونية</title>
+<style>
+#app{display:flex;flex-direction:column;height:100dvh}
+nav{display:flex;gap:6px;background:#534057;padding:8px 10px;align-items:center;flex-wrap:wrap}
+nav button{border-color:transparent;background:transparent;color:#fff;padding:7px 14px}nav button.on{background:#ECD571;color:#3D3000}
+nav #who{color:#E8DAEE;font-size:15px;margin-inline-start:auto}nav #out{border-color:#E8DAEE;padding:4px 12px;font-size:15px}
+.tab{flex:1;min-height:0;display:flex;flex-direction:column}.tab iframe{flex:1;width:100%;border:0;background:#fff}
+.none{max-width:560px;margin:40px auto;padding:20px;text-align:center}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-bottom:1px solid #E7DAEC;padding:8px 10px}
+.tools select{width:auto;padding:6px 10px}.tools button{padding:6px 14px}#st{color:#5E4D66;font-size:15px;margin-inline-start:auto}
+#nm:empty{display:none}#nm{padding:0 10px 10px;background:#fff}
+#scr{flex:1;min-height:0;overflow:auto;background:#D9CFDD;padding:14px 10px 40vh}
+#pages{width:min(calc(900px*var(--z,1)),calc(100%*var(--z,1)));margin:auto}
+.page{position:relative;container-type:inline-size;background:#fff;margin:0 0 14px;box-shadow:0 1px 5px #0003;direction:ltr;cursor:default}
+.page>img,.page>svg{position:absolute;inset:0;width:100%;height:100%;display:block}.page>svg{pointer-events:none}
+.fd{position:absolute;padding:0;border:0;border-radius:.5cqw;background:transparent;color:#1238B4;font:500 1.6cqw/1.35 Rubik,Tahoma,sans-serif;cursor:pointer}
+.fd:hover{background:#ECD57155}.fd:focus-visible{outline:2px solid #534057;outline-offset:0}.fd.cur{outline:2px solid #534057;background:#ECD57133}
+.fd.name,.fd.cls{pointer-events:none}.fd.t,.fd.h{cursor:text}
+.fd i{position:absolute;inset:.22cqw;border-radius:.7cqw;pointer-events:none}
+.fd b{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;font-weight:500;white-space:pre;text-align:center;pointer-events:none}.fd b.many{padding:0 .5cqw;text-align:start}
+.fd.pt::after{content:"";position:absolute;inset:18%;border-radius:50%;background:#1238B4;opacity:.45}.fd.pt.sel::after{opacity:1;box-shadow:0 0 0 .5cqw #ECD571}
+#ed{resize:none;font:500 18px/1.5 Rubik,Tahoma,sans-serif;color:#1238B4}
+.fd #ed{position:absolute;inset:.22cqw;width:auto;height:auto;border:0;border-radius:.7cqw;padding:0 .5cqw;overflow:hidden;outline:0;text-align:center;line-height:1.35}
+#edbar{position:fixed;inset-inline:0;bottom:0;background:#fff;border-top:2px solid #534057;padding:10px;display:flex;gap:8px;align-items:center;z-index:5}
+#edbar #ed{flex:1;width:auto;border:1px solid #7D6A85;border-radius:10px;padding:8px 12px;min-width:0}#edbar button{padding:8px 12px}#vb{flex:1;display:flex;gap:8px}#vb button{flex:1;font-size:20px}#vb .on{background:#1238B4;color:#fff}
+@media(max-width:760px){nav{padding:5px 8px}nav button,.tools button,.tools select{font-size:15px;padding:5px 10px}nav #who{display:none}nav #out{margin-inline-start:auto}.tools{gap:6px;padding:6px 8px}#dl small{display:none}#vb button{font-size:16px;padding:8px 4px;white-space:nowrap}#scr{padding:8px 4px 40vh}}
+#dl small{font-size:inherit;color:inherit}
+</style></head><body>
+<div id="login"><header><div><h1>مذكرتي الإلكترونية</h1><p>المهارات الرقمية · أ. ابتسام الشهري</p></div></header>
+<main><section><h2>ادخلي باسمكِ</h2>
+  <label for="c">الفصل</label><select id="c"><option value="">جارٍ التحميل…</option></select>
+  <label for="n">اسمكِ</label><select id="n" disabled><option value="">اختاري الفصل أولًا</option></select>
+  <label for="p">آخر ٤ أرقام من سجلكِ المدني</label><input id="p" dir="ltr" inputmode="numeric" maxlength="4" autocomplete="off">
+  <div id="lm"></div><button class="p w" id="go">دخول</button></section>
+  <small>حللتِ المذكرة على الورق؟ <a href="homework.html">أرفقي صور صفحاتها من هنا</a>.</small></main></div>
+<div id="app" hidden>
+<nav><button data-t="1">١ المعمل</button><button data-t="2">٢ المشروع</button><button data-t="3">٣ المذكرة</button><span id="who"></span><button id="out">خروج</button></nav>
+<div class="tab" id="t1" hidden></div><div class="tab" id="t2" hidden></div>
+<div class="tab" id="t3" hidden>
+  <div class="tools"><select id="jump" aria-label="الانتقال إلى صفحة"></select><button id="zo" aria-label="تصغير">−</button><button id="zi" aria-label="تكبير">+</button>
+    <button id="dl">تنزيل PDF<small> للطباعة</small></button><button class="p" id="send">إرسال للمعلمة</button><span id="st" role="status"></span></div>
+  <div id="nm"></div>
+  <div id="scr"><div id="pages"></div></div>
+</div></div>
+<div id="edbar" hidden><button id="prev" aria-label="الخانة السابقة">→</button><span id="vb"><button data-v="1">✓ صح</button><button data-v="0">✗ خطأ</button><button data-v="">مسح</button></span><button id="next" aria-label="الخانة التالية">←</button><button class="p" id="okb">تم</button></div>
+<script src="homework.js?v=2"></script><script src="nb/pages.js?v=1"></script><script src="notebook.js?v=1"></script>
+</body></html>
