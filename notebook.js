@@ -1,7 +1,7 @@
 // «مذكرتي الإلكترونية»: صفحات الملزمة كما هي، والطالبة تكتب في خاناتها
 const LAB = {1: 'pylab1/', 2: 'pylab2t1/', 3: 'pylab/'}, PROJ = {2: 'video.html', 3: 'store.html'};
 const TITLE = 'المذكرة (حل إلكتروني)', PEN = '#1238B4', W = 1400, MAXB = 25 * 1048576;
-let ME = null, WHO = {}, D = {}, F = [], CUR = null, SEL = null, BUSY = false;
+let ME = null, WHO = {}, VIS = null, D = {}, F = [], CUR = null, SEL = null, BUSY = false;
 const phone = () => matchMedia('(pointer:coarse)').matches || innerWidth < 760;
 
 // ---------- الدخول ----------
@@ -38,7 +38,8 @@ $('p').onkeydown = e => { if (e.key === 'Enter') $('go2').click(); };
 const draft = () => 'nb_draft_' + ME.student;
 async function enter(student) {
   if (typeof NB === 'undefined') throw 'لم يكتمل تحميل المذكرة، حدّثي الصفحة وحاولي مرة أخرى.';
-  const r = await rpc('api_nb_load', {p_student: student});
+  const r = await rpc('api_nb_load', {p_student: student}), cfg = await rpc('api_lab_cfg', {p_lab: 'notebook-g' + r.grade});
+  VIS = cfg && Array.isArray(cfg.pages) && cfg.pages.length ? new Set(cfg.pages) : null;   // الصفحات التي اختارتها المعلمة
   ME = {student, pin: 'nb'};   // بدون رقم سري: لا يصل إلا إلى ملف المذكرة الإلكترونية
   WHO = r; D = r.data || {}; sessionStorage.nb = JSON.stringify(ME);
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
@@ -70,6 +71,7 @@ function tab(t) {
 }
 document.querySelectorAll('nav [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 
+const on = i => !VIS || VIS.has(i + 1), shown = () => NB['g' + WHO.grade].map((_, i) => i).filter(on);
 // ---------- الحفظ التلقائي ----------
 let DIRTY = false, timer = 0, saving = null;
 function dirty() {
@@ -86,7 +88,7 @@ async function save() {
 }
 onbeforeunload = () => DIRTY || BUSY || undefined;
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-function count() { const n = Object.values(D).reduce((s, v) => s + (Array.isArray(v) ? v.length : 1), 0); $('st').textContent = n ? `محفوظ ✓ · الإجابات: ${ar(n)}` : 'اضغطي على أي خانة واكتبي'; }
+function count() { const n = Object.entries(D).filter(([k]) => on(parseInt(k.replace('c', '')) - 1)).reduce((s, [, v]) => s + (Array.isArray(v) ? v.length : 1), 0); $('st').textContent = n ? `محفوظ ✓ · الإجابات: ${ar(n)}` : 'اضغطي على أي خانة واكتبي'; }
 
 // ---------- قياس النص: نفس الحساب للشاشة وملف PDF ----------
 const X = document.createElement('canvas').getContext('2d'), font = s => `500 ${s}px Rubik,Tahoma,sans-serif`;
@@ -113,10 +115,10 @@ const val = f => f.t === 'name' ? WHO.name : f.t === 'cls' ? WHO.class : D[f.k];
 const TXT = {t: 1, n: 1, h: 1, name: 1, cls: 1}, NAMES = {t: 'خانة إجابة', n: 'خانة رقم', v: 'صح أو خطأ', m: 'اختيار', c: 'نقطة توصيل', h: 'اليوم أو التاريخ'};
 function build() {
   const P = NB['g' + WHO.grade]; F = []; $('jump').innerHTML = '';
-  $('pages').innerHTML = P.map((p, i) => `<div class="page" data-p="${i}" style="aspect-ratio:1/${p.r}"><img src="${src(i)}" loading="lazy" alt="صفحة ${ar(i + 1)} من المذكرة"><svg viewBox="0 0 ${W} ${W * p.r}"></svg></div>`).join('');
+  $('pages').innerHTML = P.map((p, i) => `<div class="page" ${on(i) ? '' : 'hidden'} data-p="${i}" style="aspect-ratio:1/${p.r}"><img src="${src(i)}" loading="lazy" alt="صفحة ${ar(i + 1)} من المذكرة"><svg viewBox="0 0 ${W} ${W * p.r}"></svg></div>`).join('');
   P.forEach((p, i) => {
     const el = $('pages').children[i], ex = p.f.some(f => !/^(h|name|cls)$/.test(f[0]));
-    $('jump').insertAdjacentHTML('beforeend', `<option value="${i}">${i ? 'صفحة ' + ar(i + 1) : 'الغلاف'}${ex ? ' ✎' : ''}</option>`);
+    if (on(i)) $('jump').insertAdjacentHTML('beforeend', `<option value="${i}">${i ? 'صفحة ' + ar(i + 1) : 'الغلاف'}${ex ? ' ✎' : ''}</option>`);
     p.f.forEach(([t, x, y, w, h, bg, o]) => {
       const f = {t, i, x: x * 14, y: y / 100 * W * p.r, w: w * 14, h: h / 100 * W * p.r, bg: '#' + bg, l: o & 1 ? -3 : 3, rr: o & 2 ? -3 : 3, k: `${i + 1}_${Math.round(x * 10)}_${Math.round(y * 10)}`};
       f.el = document.createElement(t === 'name' || t === 'cls' ? 'div' : 'button'); f.el.className = 'fd ' + t + (t === 'c' ? ' pt' : '');
@@ -182,7 +184,7 @@ const vbar = () => $('vb').querySelectorAll('button').forEach(b => b.classList.t
 $('vb').onclick = e => { const b = e.target.closest('button'); if (!b || !CUR) return; set(CUR, b.dataset.v === '' ? '' : +b.dataset.v); lines(CUR.i); vbar(); };
 ed.oninput = () => { const f = CUR; if (!f) return; let v = ed.value; if (f.t === 'n') { v = ar(en(v).replace(/\D/g, '')).slice(0, 2); if (v !== ed.value) ed.value = v; } set(f, v.trim() ? v : ''); f.el.contains(ed) ? size() : show(f); };
 function step(d) {
-  const L = F.filter(f => /^[tnhv]$/.test(f.t)), f = L[L.indexOf(CUR) + d]; if (f) open(f); else close();
+  const L = F.filter(f => /^[tnhv]$/.test(f.t) && on(f.i)), f = L[L.indexOf(CUR) + d]; if (f) open(f); else close();
 }
 ed.onkeydown = e => {
   if (e.key === 'Tab') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
@@ -236,8 +238,8 @@ async function draw(i, c) {
   return {blob: await new Promise(r => c.toBlob(r, 'image/jpeg', .8)), w: c.width, h: c.height};
 }
 async function pdf() {
-  const c = document.createElement('canvas'), n = NB['g' + WHO.grade].length, out = [];
-  for (let i = 0; i < n; i++) { msg('nm', 'i', `جارٍ تجهيز المذكرة… صفحة ${ar(i + 1)} من ${ar(n)}`); out.push(await draw(i, c)); }
+  const c = document.createElement('canvas'), P = shown(), n = P.length, out = [];
+  for (let i = 0; i < n; i++) { msg('nm', 'i', `جارٍ تجهيز المذكرة… صفحة ${ar(i + 1)} من ${ar(n)}`); out.push(await draw(P[i], c)); }
   return toPdf(out);
 }
 async function job(f) {
@@ -256,7 +258,7 @@ $('send').onclick = () => job(async () => {
   msg('nm', 'i', 'جارٍ الإرسال… لا تغلقي الصفحة.');
   const s = await drive({a: 'start', ...ME, title: TITLE, size: blob.size, origin: location.origin});
   const id = await put(s.url, blob, k => msg('nm', 'i', `جارٍ الإرسال… ${ar(Math.round(k * 100))}٪`));
-  await drive({a: 'done', ...ME, title: TITLE, id, pages: NB['g' + WHO.grade].length});
+  await drive({a: 'done', ...ME, title: TITLE, id, pages: shown().length});
   for (const i of old) await drive({a: 'del', ...ME, id: i.id}).catch(() => {});   // تبقى آخر نسخة فقط
   msg('nm', 'o', 'وصلت مذكرتكِ للمعلمة ✓ يمكنكِ إكمال الحل وإرسالها مرة أخرى، وتحلّ النسخة الجديدة محل السابقة.');
 });

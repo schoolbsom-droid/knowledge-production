@@ -1,21 +1,33 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Lalezar&display=swap"><link rel="stylesheet" href="homework.css?v=1">
-<title>مذكرات الواجبات · المعلمة</title><meta name="robots" content="noindex"></head><body>
+<title>مذكرات الواجبات · المعلمة</title><meta name="robots" content="noindex">
+<style>
+#tabs{margin:0 0 14px}#tabs button{font-size:18px}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
+.gp{margin:0;border:3px solid #DDD0E2;border-radius:12px;padding:8px;background:#F4F1F5;cursor:pointer;font-weight:500;text-align:center;font-size:16px}.gp img{width:100%;aspect-ratio:1/1.414;object-fit:cover;object-position:top;border-radius:6px;display:block;opacity:.4;background:#fff}
+.gp:has(input:checked){border-color:#3F7D20;background:#EEF7E8}.gp:has(input:checked) img{opacity:1}.gp:has(input:focus-visible){outline:3px solid #ECD571;outline-offset:2px}
+.gp input{width:22px;height:22px;accent-color:#3F7D20;vertical-align:middle;margin:0 0 0 6px}.gp span{display:block;margin-top:6px}.gp small,.gp a{display:block;font-weight:400;font-size:15px;color:#534057}
+#sv{position:sticky;bottom:0;background:#fff;border-top:1px solid #E7DAEC;padding:10px 0;margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sv .m{margin:0;flex:1}
+</style></head><body>
 <header><div class="wide"><h1>مذكرات الواجبات</h1><p>صفحة المعلمة</p></div></header>
 <main class="wide">
 <section id="login" style="max-width:420px;margin:auto"><h2>أدخلي الرقم السري</h2><input id="p" type="password" inputmode="numeric" maxlength="12" dir="ltr" aria-label="الرقم السري"><div id="lm"></div><button class="p w" id="go">دخول</button></section>
+<div class="f" id="tabs" hidden><button data-v="home" class="on">ما أرسلته الطالبات</button><button data-v="pgs">صفحات المذكرة</button></div>
+<section id="pgs" hidden><h2>اختاري الصفحات التي تظهر للطالبات</h2><p style="margin:0 0 12px">الصفحة المحددة بالأخضر تظهر في «مذكرتي الإلكترونية»، وغير المحددة تختفي. الاختيار لكل صف وحده.</p>
+<div class="f" id="gg"><button class="s" data-g="1">أول متوسط</button><button class="s" data-g="2">ثاني متوسط</button><button class="s" data-g="3">ثالث متوسط</button></div>
+<div class="f"><button class="s" data-q="all">تحديد الكل</button><button class="s" data-q="ex">صفحات الأسئلة فقط</button><button class="s" data-q="no">إلغاء الكل</button></div>
+<div class="gr" id="gr"></div><div id="sv"><button class="p" id="save">حفظ</button><b id="cnt"></b><div id="pm" style="flex:1"></div></div></section>
 <section id="home" hidden><div class="top"><h2 id="st"></h2><span><button class="s" id="cp">نسخ أسماء من لم يرسلن</button> <button class="s" id="re">تحديث</button> <button class="s" id="out">خروج</button></span></div>
 <div class="f" id="fc"></div><div class="f" id="fs"></div><div id="m"></div><div id="ls"></div></section>
 </main>
-<script src="homework.js?v=2"></script>
+<script src="homework.js?v=2"></script><script src="nb/pages.js?v=1"></script>
 <script>
 let CL = [], ST = [], cls = 0, sh = 'all';
 const tok = v => { try { return v === undefined ? sessionStorage.getItem('ttok') : v ? sessionStorage.setItem('ttok', v) : sessionStorage.removeItem('ttok'); } catch (e) {} };
-const lock = t => { tok(null); $('home').hidden = true; $('login').hidden = false; msg('lm', 'e', t); };
+const lock = t => { tok(null); $('home').hidden = $('pgs').hidden = $('tabs').hidden = true; $('login').hidden = false; msg('lm', 'e', t); };
 async function load() {
   try { [CL, ST] = await Promise.all([rpc('api_hw_classes'), rpc('api_t_hw', {p_token: tok()})]); } catch (e) { return lock(err(e)); }
-  $('login').hidden = true; $('home').hidden = false; draw();
+  $('login').hidden = true; $('tabs').hidden = false; if ($('pgs').hidden) $('home').hidden = false; draw();
 }
 $('go').onclick = async () => { $('go').disabled = true; try { tok((await rpc('api_t_login', {p_pin: en($('p').value)})).token); $('p').value = ''; msg('lm'); await load(); } catch (e) { msg('lm', 'e', err(e)); } $('go').disabled = false; };
 $('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
@@ -42,5 +54,31 @@ $('ls').onclick = async e => {
   }
   if (d && confirm('حذف هذا الملف نهائيًا من صفحتكِ؟')) { d.disabled = true; try { await drive({a: 'tdel', tok: tok(), id: +d.dataset.d}); await load(); } catch (x) { d.disabled = false; msg('m', 'e', err(x)); } }
 };
+
+// ---------- صفحات المذكرة الظاهرة للطالبات ----------
+let G = 0, CH = false;
+const boxes = () => [...$('gr').querySelectorAll('input')], left = () => !CH || confirm('لم تحفظي اختياركِ. هل تريدين المتابعة بدون حفظ؟');
+const cnt = () => $('cnt').textContent = `الظاهر: ${ar(boxes().filter(b => b.checked).length)} من ${ar(boxes().length)}`;
+async function grade(g) {
+  G = g; CH = false; msg('pm'); $('save').disabled = true; $('gr').innerHTML = '<small>جارٍ التحميل…</small>'; $('cnt').textContent = '';
+  $('gg').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.g === g));
+  let c; try { c = await rpc('api_lab_cfg', {p_lab: 'notebook-g' + g}); } catch (e) { $('gr').innerHTML = ''; return msg('pm', 'e', err(e)); }
+  if (g !== G) return;
+  $('gr').innerHTML = NB['g' + g].map((p, i) => { const s = `nb/g${g}/${String(i + 1).padStart(2, '0')}.webp?v=1`, ex = p.f.some(f => !/^(h|name|cls)$/.test(f[0]));
+    return `<label class="gp"><img src="${s}" loading="lazy" alt=""><span><input type="checkbox" value="${i + 1}" ${ex ? 'data-ex' : ''} ${!c || c.pages.includes(i + 1) ? 'checked' : ''}>${i ? 'صفحة ' + ar(i + 1) : 'الغلاف'}</span><small>${ex ? 'فيها أسئلة' : i ? 'شرح' : ''}&nbsp;</small><a href="${s}" target="_blank">تكبير</a></label>`; }).join('');
+  $('save').disabled = false; cnt();
+}
+$('tabs').onclick = e => { const v = e.target.dataset.v; if (!v || v === 'home' && !left()) return; $('home').hidden = v !== 'home'; $('pgs').hidden = v !== 'pgs'; $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); if (v === 'pgs') grade(G || 1); else CH = false; };
+$('gg').onclick = e => { const g = +e.target.dataset.g; if (g && g !== G && left()) grade(g); };
+$('gr').onchange = () => { CH = true; msg('pm'); cnt(); };
+$('pgs').addEventListener('click', e => { const q = e.target.dataset.q; if (!q) return; boxes().forEach(b => b.checked = q === 'all' || q === 'ex' && ('ex' in b.dataset || b.value === '1')); CH = true; msg('pm'); cnt(); });
+$('save').onclick = async () => {
+  const a = boxes(), p = a.filter(b => b.checked).map(b => +b.value); if (!p.length) return msg('pm', 'e', 'اختاري صفحة واحدة على الأقل.');
+  $('save').disabled = true;
+  try { await rpc('api_t_lab_cfg', {p_token: tok(), p_lab: 'notebook-g' + G, p_cfg: p.length === a.length ? null : {pages: p}}); CH = false; msg('pm', 'o', 'حُفظ ✓ تظهر الصفحات المختارة لكل طالبة عند دخولها.'); }
+  catch (e) { msg('pm', 'e', err(e)); }
+  $('save').disabled = false;
+};
+onbeforeunload = () => CH || undefined;
 if (tok()) load();
 </script></body></html>
