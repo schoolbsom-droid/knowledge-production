@@ -50,10 +50,32 @@ function rec(lid, ai, k, s, data) {
   const a = P(lid, ai); if (a.it[k]) return false;
   a.it[k] = { s, t: Date.now(), ...(data ? { d: data } : {}) }; save(); paintXP(); return true;
 }
-function redo(lid, ai) {
+function redo(lid, ai, keys) { // keys = مفاتيح فقرة معينة، وبدونها النشاط كله
   const a = P(lid, ai), old = (a.old ||= {});
-  for (const [k, v] of Object.entries(a.it)) old[k] = { ...(old[k] || v), m: Math.max(old[k]?.m || 0, v.s || 0) };
-  a.it = {}; save();
+  for (const [k, v] of Object.entries(a.it)) if (!keys || keys.includes(k)) old[k] = { ...(old[k] || v), m: Math.max(old[k]?.m || 0, v.s || 0) };
+  a.it = keys ? Object.fromEntries(Object.entries(a.it).filter(([k]) => !keys.includes(k))) : {}; save();
+}
+// فقرات النشاط التي حلّتها الطالبة: [{i, keys, q, s}]
+function redoItems(L, a, ai) {
+  const it = S.p[L.id]?.[ai]?.it || {}, best = S.p[L.id]?.[ai]?.old || {}, byNum = ['run', 'fplay', 'ifplay', 'book'].includes(a.t), g = new Map(), txt = {};
+  eachItem({ [L.id]: { [ai]: { it } } }, x => { txt[x.k] = x.q; });
+  Object.keys(it).forEach(k => { const m = k.match(/^([a-z]+)(\d+)/), id = m ? (byNum ? m[2] : m[1] + m[2]) : k; if (!g.has(id)) g.set(id, { i: m ? +m[2] : 99, pre: m ? m[1] : 'z', keys: [], q: '', s: 0 }); const o = g.get(id); o.keys.push(k); o.s += Math.max(it[k].s || 0, best[k]?.m || 0); if (!o.q && txt[k]) o.q = txt[k]; });
+  const ord = { s: 0, o: 1, m: 2, t: 0, c: 1 };
+  return [...g.values()].filter(o => !a.items?.[o.i]?.hide && !a.stages?.[o.i]?.hide).sort((x, y) => (byNum ? 0 : (ord[x.pre] ?? 0) - (ord[y.pre] ?? 0)) || x.i - y.i).map((o, n) => ({ ...o, q: (a.t === 'run' && a.items[o.i]?.h) || o.q || 'الفقرة ' + ar(n + 1) }));
+}
+function redoAsk(L, a, ai) {
+  const items = redoItems(L, a, ai), again = o => {
+    md.remove(); redo(L.id, ai, o && o.keys); const y = window.scrollY;
+    a._pg = o && a.t === 'run' ? a.items.map((x, i) => i).filter(i => !a.items[i].hide).indexOf(o.i) : 0;
+    go('lesson', CUR.L, ai); if (!o) return; window.scrollTo(0, y);
+    const sel = { quiz: '#body > .q', trap: '#body .trapc', cyber: '#body .crow', book: '#body .bk' }[a.t];
+    const el = sel && $$(sel)[a.items.map((x, i) => i).filter(i => !a.items[i].hide).indexOf(o.i)]; if (el) el.scrollIntoView({ block: 'center' });
+    toast('↻ الفقرة جاهزة، حلّيها من جديد');
+  };
+  const md = h(`<div class="modal"><div class="card"><div class="row" style="justify-content:space-between"><h2 class="h2" style="margin:0">↻ ماذا تعيدين؟</h2><button class="btn ghost" data-x="1" aria-label="إغلاق" style="padding:4px 12px">✕</button></div><p class="mute">أعلى نتيجة لكِ محفوظة ولن تنقص نقاطكِ.</p><button class="btn" data-all="1">↻ النشاط كله</button>${items.length > 1 ? `<h3 style="margin:16px 0 6px;font-size:16px">أو فقرة معينة:</h3>${items.map((o, n) => `<button class="opt" data-n="${n}" style="display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;margin:0 0 8px;text-align:right"><span>${ar(n + 1)}. ${rich(o.q)}</span><b style="white-space:nowrap">⭐ ${ar(o.s)}</b></button>`).join('')}` : ''}</div></div>`);
+  document.body.appendChild(md); md.onclick = e => { if (e.target === md) md.remove(); };
+  $('[data-x]', md).onclick = () => md.remove(); $('[data-all]', md).onclick = () => again();
+  $$('[data-n]', md).forEach(b => b.onclick = () => again(items[+b.dataset.n]));
 }
 const got = (lid, ai, k) => (S.p[lid]?.[ai]?.it || {})[k];
 
@@ -221,10 +243,10 @@ function vLesson() {
   <div class="card act" id="act"></div>
   <div class="nav"><button class="btn ghost" ${prv != null ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${prv})">→ السابق</button><button class="btn" onclick="${nxt != null ? `go('lesson',${CUR.L},${nxt})` : `go('map')`}">${nxt != null ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
   const box = $('#act');
-  box.innerHTML = `<div class="acthead"><span class="tag">${TYPE[a.t][1]}</span><div style="flex:1"><h2 class="h2" style="margin:0">${esc(a.title || TYPE[a.t][0])}</h2>${a.p ? `<div class="mute" style="font-size:13px">الكتاب ص${a.p}</div>` : ''}</div><span class="chip" style="background:var(--lilac3);color:var(--plum)" id="sc"></span>${CFG.redo ? '<button class="btn ghost" id="redo" style="padding:4px 14px;font-size:14px" hidden>↻ أعيدي النشاط</button>' : ''}</div>${a.goal ? `<div class="goal">🎯 ${a.goal}</div>` : ''}<div id="body"></div>`;
+  box.innerHTML = `<div class="acthead"><span class="tag">${TYPE[a.t][1]}</span><div style="flex:1"><h2 class="h2" style="margin:0">${esc(a.title || TYPE[a.t][0])}</h2>${a.p ? `<div class="mute" style="font-size:13px">الكتاب ص${a.p}</div>` : ''}</div><span class="chip" style="background:var(--lilac3);color:var(--plum)" id="sc"></span><button class="btn ghost" id="redo" style="padding:4px 14px;font-size:14px" hidden>↻ أعيدي الحل</button></div>${a.goal ? `<div class="goal">🎯 ${a.goal}</div>` : ''}<div id="body"></div>`;
   const ctx = { L, ai, a, body: $('#body', box), rec: (k, s, d) => { const r = rec(L.id, ai, k, s, d); paintSc(); return r; }, got: k => got(L.id, ai, k) };
-  const paintSc = () => { const mx = maxOf(a); $('#sc').innerHTML = mx ? `⭐ ${ar(Math.min(scoreOf(L.id, ai), mx))} / ${ar(mx)}` : ''; $('#sc').hidden = !mx; const rb = $('#redo'); if (rb) rb.hidden = !(mx && scoreOf(L.id, ai) < mx && Object.keys(S.p[L.id]?.[ai]?.it || {}).length); };
-  if ($('#redo')) $('#redo').onclick = () => { if (!confirm('ستحلّين النشاط من جديد. أعلى نتيجة لكِ محفوظة ولن تنقص نقاطكِ. نبدأ؟')) return; redo(L.id, ai); a._pg = 0; go('lesson', CUR.L, ai); };
+  const paintSc = () => { const mx = maxOf(a); $('#sc').innerHTML = mx ? `⭐ ${ar(Math.min(scoreOf(L.id, ai), mx))} / ${ar(mx)}` : ''; $('#sc').hidden = !mx; const rb = $('#redo'); if (rb) rb.hidden = !(mx && Object.keys(S.p[L.id]?.[ai]?.it || {}).length); };
+  $('#redo').onclick = () => redoAsk(L, a, ai);
   paintSc(); R[a.t](ctx);
   if (typeof FILM !== 'undefined') FILM.button(L);
   if (typeof stationOpener === 'function') stationOpener(L, ai);
@@ -568,9 +590,9 @@ R.master = ({ L, body }) => {
   const rows = L.acts.map((a, i) => ({ a, i, mx: a.hide ? 0 : maxOf(a), sc: Math.min(scoreOf(L.id, i), maxOf(a)) })).filter(x => x.mx);
   const self = (S.self ||= {})[L.id] ||= {};
   body.innerHTML = `<div class="row" style="gap:18px;align-items:center"><div style="width:110px">${koda(ok ? 'wow' : 'think')}</div><div style="flex:1"><h2 class="h1" style="font-size:28px">${ok ? 'مبروك! أنتِ «متقنة» لهذه المحطة 🎉' : 'لم تكتمل محطتكِ بعد'}</h2><div class="progress"><i style="width:${st.pct * 100}%"></i></div><p class="mute">نسبة الإتقان: <b>${ar(Math.round(st.pct * 100))}٪</b> (المطلوب ${ar(80)}٪) · النقاط ${ar(st.s)} من ${ar(st.m)}</p></div></div>
-  <table class="skills" style="margin-top:12px"><tr><th>النشاط</th><th>نقاطي</th><th></th></tr>${rows.map(x => `<tr><td>${TYPE[x.a.t][0]}: ${esc(x.a.title || '')}</td><td>${ar(x.sc)} / ${ar(x.mx)}</td><td>${x.sc >= x.mx * .6 && !(CFG.redo && !ok && x.sc < x.mx) ? '✔' : `<button class="btn ghost" style="padding:2px 12px;font-size:13px" onclick="go('lesson',${CUR.L},${x.i})">${CFG.redo && Object.keys(S.p[L.id]?.[x.i]?.it || {}).length ? 'ارفعي نقاطكِ' : 'أكملي'}</button>`}</td></tr>`).join('')}</table>
+  <table class="skills" style="margin-top:12px"><tr><th>النشاط</th><th>نقاطي</th><th></th></tr>${rows.map(x => `<tr><td>${TYPE[x.a.t][0]}: ${esc(x.a.title || '')}</td><td>${ar(x.sc)} / ${ar(x.mx)}</td><td>${x.sc >= x.mx * .6 && !(!ok && x.sc < x.mx) ? '✔' : `<button class="btn ghost" style="padding:2px 12px;font-size:13px" onclick="go('lesson',${CUR.L},${x.i})">${Object.keys(S.p[L.id]?.[x.i]?.it || {}).length ? 'ارفعي نقاطكِ' : 'أكملي'}</button>`}</td></tr>`).join('')}</table>
   <h3 style="margin-top:18px">جدول المهارات (من الكتاب ص٢١٦): قيّمي نفسكِ بصدق</h3><table class="skills">${L.skills.map((s, i) => `<tr><td>${rich(s)}</td><td><div class="conf">${['أتقنت', 'لم أتقن بعد'].map((t, j) => `<button data-i="${i}" data-v="${j}" class="${self[i] === j ? 'on' : ''}">${t}</button>`).join('')}</div></td></tr>`).join('')}</table>
-  ${ok ? '' : say(`نصيحة: ابدئي بالأنشطة التي لم تكتمل في الجدول أعلاه؛ ${CFG.redo ? 'وإن أخطأتِ في نشاط فاضغطي «↻ أعيدي النشاط» داخله لترفعي نقاطكِ.' : 'أكثرها نقاطًا «تحدي البرمجة» و«المهمة السرية».'}`, 'happy', 'b')}`;
+  ${ok ? '' : say(`نصيحة: ابدئي بالأنشطة التي لم تكتمل في الجدول أعلاه؛ وإن أخطأتِ في فقرة فاضغطي «↻ أعيدي الحل» داخل النشاط لترفعي نقاطكِ.`, 'happy', 'b')}`;
   $$('.conf button', body).forEach(b => b.onclick = () => { self[b.dataset.i] = +b.dataset.v; save(); $$(`.conf button[data-i="${b.dataset.i}"]`, body).forEach(x => x.classList.toggle('on', x === b)); });
   if (ok && !(S.cele ||= {})[L.id]) { S.cele[L.id] = 1; save(); confetti(); }
 };
