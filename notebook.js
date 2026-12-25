@@ -53,7 +53,8 @@ function tab(t) {
   if (t === 1 && !$('t1').firstChild) openLab(1); else if (t === 2 && !$('t2').firstChild) openProj();
   else if (t === 3) NBUILT ||= Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {}).then(build);
   else if (t === 4 && !$('t4').firstChild) { hwin(); $('t4').innerHTML = '<iframe id="up" title="رفع صور المذكرة" src="homework.html?v=7"></iframe>'; }
-  else if (t === 5) { if (!$('t5').querySelector('iframe')) practical(5); }   // من اختبرت «تم»، ومن لم تختبر تكتب الكود else if (t === 6) grades();
+  else if (t === 5) { if (!$('t5').querySelector('iframe')) practical(5); }   // من اختبرت «تم»، ومن لم تختبر تكتب الكود
+  else if (t === 6) grades();
 }
 const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 $('hm').onclick = () => tab(0); goto();
