@@ -50,7 +50,7 @@ $('keys').innerHTML = [['مسافة ٤', '    '], [':', ':'], ['( )', '()', 1], 
 $('keys').onmousedown = e => e.preventDefault();
 $('keys').onclick = e => { const b = e.target.closest('[data-k]'); if (b) ins(b.dataset.k, +b.dataset.b); };
 const tasks = () => Object.keys(T).filter(k => T[k].g === ME.grade);
-function tabs() { const L = tasks(); $('tb').hidden = L.length < 2; $('tb').innerHTML = L.map((k, i) => `<button data-t="${k}" class="${k === CUR ? 'on' : ''}">${ar(i + 1)}. ${T[k].t}${W[k]?.ok ? ' ✓' : ''}</button>`).join(''); }
+function tabs() { const L = tasks(); $('tb').hidden = $('one').hidden = L.length < 2; $('tb').innerHTML = L.map((k, i) => `<button data-t="${k}" class="${k === CUR ? 'on' : ''}">${ar(i + 1)}. ${T[k].t}${W[k]?.ok ? ' ✓' : ''}</button>`).join(''); }
 function open(k) {
   CUR = k; tabs(); $('tt').textContent = 'المطلوب: ' + T[k].t; $('goal').innerHTML = T[k].goal; $('res').hidden = true; $('out').innerHTML = $('tk').innerHTML = '';
   let d; try { d = localStorage[key()]; } catch (e) {} ed.value = d || W[k]?.code || ''; lines();
@@ -67,9 +67,10 @@ async function run() {
     const no = r.ok ? T[k].ok(r, code) : (r.line && r.line !== '?' ? `السطر ${ar(r.line)}: ` : '') + (r.hint || 'يوجد خطأ في الكود، راجعي الرسالة في الناتج.');
     if (no) msg('msg', 'e', no); else msg('msg', 'i', 'الكود صحيح ✓ جارٍ إرساله للمعلمة…');
     try {
-      await rpc('api_code_save', {p_student: ME.student, p_pin: ME.pin, p_task: k, p_code: code, p_ok: !no});
-      if (!no) { W[k] = {ok: true, code}; const left = tasks().filter(t => !W[t]?.ok); tabs(); msg('msg', 'o', 'أحسنتِ! الكود صحيح ووصل للمعلمة ✓' + (left.length ? ` بقي عليكِ: ${T[left[0]].t}.` : '')); }
-    } catch (e) { if (!no) msg('msg', 'e', 'الكود صحيح، لكنه لم يصل للمعلمة: ' + err(e) + ' اضغطي «تشغيل» مرة أخرى.'); }
+      const s = await rpc('api_code_save', {p_student: ME.student, p_pin: ME.pin, p_task: k, p_code: code, p_ok: !no});
+      if (!no && !s.pass) throw 'لم يُقبل الكود، راجعي المطلوب ثم حاولي مرة أخرى.';
+      if (!no) { W[k] = {ok: true, code}; tabs(); msg('msg', 'o', 'أحسنتِ! الكود صحيح ووصل للمعلمة ✓' + (s.graded ? ' رُصدت لكِ ٣٠ من ٣٠ في الاختبار العملي.' : '')); }
+    } catch (e) { if (!no) msg('msg', 'e', 'لم يصل الكود للمعلمة: ' + err(e) + ' اضغطي «تشغيل» مرة أخرى.'); }
   } catch (e) { msg('msg', 'e', err(e)); }
   BUSY = false; $('run').disabled = false;
 }
@@ -79,6 +80,6 @@ $('full').onclick = () => parent.tab(1);
   if (parent === window) return location.replace('notebook.html#5');   // الدخول بالأرقام من الصفحة الرئيسية
   try {
     ME = JSON.parse(sessionStorage.hwin); const r = await rpc('api_code_load', {p_student: ME.student, p_pin: ME.pin});
-    ME.grade = r.grade; r.items.forEach(i => W[i.task] = i); $('lm').innerHTML = ''; $('app').hidden = false; open(tasks().find(k => !W[k]?.ok) || tasks()[0]); PY.load().catch(() => {});
+    ME.grade = r.grade; r.items.forEach(i => W[i.task] = i); $('lm').innerHTML = ''; $('app').hidden = false; open(tasks().find(k => W[k]?.ok) || tasks()[0]); PY.load().catch(() => {});
   } catch (e) { msg('lm', 'e', err(e)); }
 })();

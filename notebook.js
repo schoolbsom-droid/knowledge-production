@@ -66,7 +66,7 @@ async function practical(t) {
     const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => [])]);   // صور عملها هي فقط
     const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
     if (typeof v !== 'number' && WHO.grade > 1) {
-      hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=2"></iframe>';
+      hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=3"></iframe>';
     }
     el.innerHTML = '<div class="pr"><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
       ? `<div class="big">تم ✓ ${ar(v)} من ${ar(i.of)}</div><p>أنجزتِ الاختبار العملي، ولا يلزمكِ كتابة كود.</p>` : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p>`)
