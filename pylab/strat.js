@@ -43,18 +43,18 @@ function trapAct({ a, body, rec, got }) {
   let tn = 0; a.items.forEach((it, i) => {
     if (it.hide) return; tn++;
     const key = 't' + i, card = h(`<div class="trapc"><div class="trq"><span class="trn">${ar(tn)}</span><div>${rich(it.say)}${it.code ? `<div class="icode ${it.trap && it.bad >= 0 ? '' : ''}">${it.code.map((l, k) => `<div class="ln" data-l="${k}">${esc(l) || ' '}</div>`).join('')}</div>` : ''}</div></div><div class="trb"></div></div>`);
-    Z.appendChild(card); const B = $('.trb', card); let tries = 0;
-    const done = msg => { const s = Math.max(4, 10 - tries * 3); if (rec(key, s, { tries })) toast(`✔ +${ar(s)} ⭐`); card.classList.add('ok'); B.innerHTML = `<div class="fb ok">${msg} ${it.why ? rich(it.why) : ''}</div>`; };
+    Z.appendChild(card); const B = $('.trb', card); let tries = 0; const F1 = freeTry(), miss = () => { if (!F1.free()) tries++; };
+    const done = msg => { const s = Math.max(4, 10 - tries * 3); if (rec(key, s, { tries, tw: F1.tw })) toast(`✔ +${ar(s)} ⭐`); card.classList.add('ok'); B.innerHTML = `<div class="fb ok">${msg} ${it.why ? rich(it.why) : ''}</div>`; };
     if (got(key)) { card.classList.add('ok'); B.innerHTML = `<div class="fb ok">✔ كشفتِ هذا من قبل. ${it.why ? rich(it.why) : ''}</div>`; return; }
     const step1 = () => { B.innerHTML = `<div class="row"><button class="btn" data-v="1" style="background:var(--r);color:#fff">🪤 فيه فخ!</button><button class="btn g" data-v="0">✔ كلامه صحيح</button></div><div class="fbw"></div>`;
       $$('button', B).forEach(b => b.onclick = () => { const said = b.dataset.v === '1';
-        if (said !== !!it.trap) { tries++; beep(0); b.disabled = true; $('.fbw', B).innerHTML = `<div class="fb no">${it.trap ? 'Mr. Trap يضحك: «خدعتكِ!» 😏 اقرئي مرة أخرى بدقة.' : 'لا فخ هنا هذه المرة! أحيانًا يقول الحقيقة ليختبر ثقتكِ.'}</div>`; return; }
+        if (said !== !!it.trap) { miss(); beep(0); b.disabled = true; $('.fbw', B).innerHTML = `<div class="fb no">${it.trap ? 'Mr. Trap يضحك: «خدعتكِ!» 😏 اقرئي مرة أخرى بدقة.' : 'لا فخ هنا هذه المرة! أحيانًا يقول الحقيقة ليختبر ثقتكِ.'}</div>`; return; }
         beep(1); if (!it.trap) return done('✔ صحيح، لا فخ هذه المرة.'); (it.code && it.bad >= 0) ? step2() : step3(); }); };
     const step2 = () => { B.innerHTML = '<div class="fb info">👆 اضغطي على السطر الذي فيه الفخ.</div>'; const cd = $('.icode', card); cd.classList.add('clk');
-      $$('.ln', cd).forEach(d => d.onclick = () => { if (!cd.classList.contains('clk')) return; if (+d.dataset.l === it.bad) { beep(1); cd.classList.remove('clk'); d.classList.add('bad'); step3(); } else { tries++; beep(0); d.classList.add('shk'); setTimeout(() => d.classList.remove('shk'), 400); } }); };
+      $$('.ln', cd).forEach(d => d.onclick = () => { if (!cd.classList.contains('clk')) return; if (+d.dataset.l === it.bad) { beep(1); cd.classList.remove('clk'); d.classList.add('bad'); step3(); } else { miss(); beep(0); d.classList.add('shk'); setTimeout(() => d.classList.remove('shk'), 400); } }); };
     const step3 = () => { B.innerHTML = `<div class="fb info">${it.code && it.bad >= 0 ? 'كيف نصحّح هذا السطر؟' : 'ما التصحيح؟'}</div><div class="opts">${optBtns(it.o, 'opt', it.mono)}</div>`;
       $$('.opt', B).forEach(b => b.onclick = () => { if (+b.dataset.k === it.a) { beep(1); if (it.code && it.bad >= 0) { const ln = $(`.ln[data-l="${it.bad}"]`, card); ln.classList.remove('bad'); ln.classList.add('fixd'); if (it.mono) ln.textContent = it.o[it.a]; } done('🎯 كشفتِ الفخ وصحّحتِه!'); }
-        else { tries++; beep(0); b.classList.add('no'); b.disabled = true; } }); };
+        else { miss(); beep(0); b.classList.add('no'); b.disabled = true; } }); };
     step1();
   });
 }
@@ -71,15 +71,15 @@ function cyberAct({ a, body, rec, got }) {
   let vn = 0; a.items.forEach((it, i) => {
     if (it.hide) return;
     const row = h(`<div class="crow" id="cr${i}"><div class="cn">${ar(++vn)}</div><div class="cs"><div>${rich(it.s)}</div><div class="cb"></div></div></div>`); Z.appendChild(row);
-    const B = $('.cb', row); let tries = 0;
-    const ok = msg => { row.classList.add('fixed'); const s = Math.max(4, 10 - tries * 3); if (rec('y' + i, s, { tries, ev: ($('input', row)?.value || '').slice(0, 200) })) beep(1); B.innerHTML = `<div class="cok">✔ ${msg}</div>`; paint(); };
+    const B = $('.cb', row); let tries = 0; const F1 = freeTry(), miss = () => { if (!F1.free()) tries++; };
+    const ok = msg => { row.classList.add('fixed'); const s = Math.max(4, 10 - tries * 3); if (rec('y' + i, s, { tries, tw: F1.tw, ev: ($('input', row)?.value || '').slice(0, 200) })) beep(1); B.innerHTML = `<div class="cok">✔ ${msg}</div>`; paint(); };
     if (got('y' + i)) { row.classList.add('fixed'); B.innerHTML = `<div class="cok">✔ ${it.ok ? 'عبارة سليمة' : 'استُعيدت: ' + rich(it.o[it.a])}</div>`; return; }
     B.innerHTML = `<div class="row" style="margin-top:6px"><button class="cbtn" data-v="1">✔ سليمة</button><button class="cbtn bad" data-v="0">⚠ مخترقة</button></div><input class="in" style="margin-top:6px" placeholder="الدليل (اختياري): لماذا حكمتِ هكذا؟" maxlength="200"><div class="fbw"></div>`;
     $$('.cbtn', B).forEach(b => b.onclick = () => { const said = b.dataset.v === '1';
-      if (said !== !!it.ok) { tries++; beep(0); b.disabled = true; $('.fbw', B).innerHTML = `<div class="cno">⛔ رفض النظام الحكم.${tries >= 2 && it.hint ? ' تلميح: ' + rich(it.hint) : ' راجعي ما تعلمتِه في الوحدة.'}</div>`; return; }
+      if (said !== !!it.ok) { miss(); beep(0); b.disabled = true; $('.fbw', B).innerHTML = `<div class="cno">⛔ رفض النظام الحكم.${tries >= 2 && it.hint ? ' تلميح: ' + rich(it.hint) : ' راجعي ما تعلمتِه في الوحدة.'}</div>`; return; }
       if (it.ok) return ok('عبارة سليمة. لم يلمسها المخترق.');
       $('.fbw', B).innerHTML = `<div class="cmut" style="margin:6px 0">اختاري المعلومة الصحيحة لاستعادتها:</div><div class="opts">${optBtns(it.o, 'opt')}</div>`; $$('.cbtn', B).forEach(x => x.disabled = true);
-      $$('.opt', B).forEach(o => o.onclick = () => { if (+o.dataset.k === it.a) ok('استُعيدت: ' + rich(it.o[it.a])); else { tries++; beep(0); o.classList.add('no'); o.disabled = true; } }); });
+      $$('.opt', B).forEach(o => o.onclick = () => { if (+o.dataset.k === it.a) ok('استُعيدت: ' + rich(it.o[it.a])); else { miss(); beep(0); o.classList.add('no'); o.disabled = true; } }); });
   });
   const finish = () => { if ($('#crb .done', body)) return; clearInterval(tick); const prev = got('rb');
     $('#crb', body).innerHTML = `<div class="cwin done"><div class="cglitch" style="color:#5EF2B0">✔ SYSTEM RESTORED 100%</div><b>أعدتِ بناء المعرفة الصحيحة!</b><div class="cmut" style="margin:6px 0">إعادة بناء الدرس: اكتبي أهم المعلومات الصحيحة بعد اكتشاف الأخطاء (3 أسطر على الأقل).</div><textarea class="in" rows="5" ${prev ? 'disabled' : ''}>${esc(prev?.d?.text || '')}</textarea>${prev ? '<div class="cok">✔ وصلت إعادة البناء للمعلمة</div>' : '<button class="btn g" id="cs" style="margin-top:6px">✉ أرسلي إعادة البناء</button><div class="fbw"></div>'}</div>`;

@@ -16,11 +16,11 @@ function eachItem(p, cb) {
     const it = p?.[L.id]?.[ai]?.it; if (!it) return;
     for (const [k, v] of Object.entries(it)) {
       const d = v.d || {}, i = +k.replace(/\D/g, '');
-      let q = '', code = '', wrong = d.tries > 0 || d.wrong > 0;
+      let q = '', code = '', wrong = d.tries > 0 || d.wrong > 0 || d.tw > 0;
       if (a.t === 'comic') q = a.q?.q;
       else if (a.t === 'run') { if (k[0] !== 'p') continue; q = a.items[i].predict.q + ' (' + a.items[i].h + ')'; code = a.items[i].code; }
       else if (a.t === 'traffic') { const arr = k[0] === 's' ? a.show : k[0] === 'o' ? a.opinion : a.move; q = arr[i]?.s; if (k[0] !== 'o' && v.s < 10) wrong = true; }
-      else if (a.t === 'tpr') { if (k[0] === 't') { q = a.thumbs[i].s; if (v.s < 10) wrong = true; } else { q = a.conf[i].q; code = a.conf[i].code; wrong = d.p !== a.conf[i].a; } }
+      else if (a.t === 'tpr') { if (k[0] === 't') { q = a.thumbs[i].s; if (v.s < 10) wrong = true; } else { q = a.conf[i].q; code = a.conf[i].code; wrong = d.p !== a.conf[i].a || d.tw > 0; } }
       else if (a.t === 'mission') { if (k === 'final') { q = a.final.q; } else { const m = a.missions[i]; q = `${m.type}: ${m.q}`; code = m.code || ''; if (v.s < 10) wrong = true; } }
       else if (a.t === 'prints') { q = k === 'final' ? a.final.q : a.prints.flat()[i]?.q; if (k === 'final') code = a.final.code || ''; }
       else if (a.t === 'match') q = a.title;
@@ -77,7 +77,7 @@ async function hardQ() {
   ids.forEach(id => eachItem(all[id].p, x => {
     if (x.a.t === 'traffic' && x.k[0] === 'o') { (ops[x.key] ||= { q: x.q, g: 0, y: 0, r: 0 })[x.d.c]++; return; }
     const g = (agg[x.key] ||= { q: x.q, code: x.code, L: x.L, a: x.a, n: 0, w: 0 }); g.n++; if (x.wrong) g.w++;
-    if (x.a.t === 'tpr' && x.k[0] === 'c' && x.wrong && x.d.n >= 4) cw.push(TROWS.find(r => r.id === +id)?.name);
+    if (x.a.t === 'tpr' && x.k[0] === 'c' && x.wrong && (x.d.n0 || x.d.n) >= 4) cw.push(TROWS.find(r => r.id === +id)?.name);
   }));
   const top = Object.values(agg).filter(g => g.w).sort((a, b) => b.w / b.n - a.w / a.n || b.w - a.w).slice(0, 15);
   box.innerHTML += `<h2 class="h1" style="font-size:28px">📊 أصعب الأسئلة ${TL === 'all' ? 'على كل الفصول' : 'في ' + esc(TL)}</h2><p class="mute">من ${ar(ids.length)} طالبة دخلن المعمل. النسبة = من أخطأن أول مرة ÷ من أجبن.</p>

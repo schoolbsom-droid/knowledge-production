@@ -622,3 +622,13 @@ pre.codeblk,.codeblk,.q pre,.panel .say pre,.tsay pre{max-width:100%;overflow-x:
 .fvl{display:grid;gap:10px;margin-top:12px}.fvs{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px}
 .fvs .fm-list button{background:var(--lilac3);color:var(--ink);border-color:var(--line)}.fvs .fm-list button.on{background:#ECD571;color:#2B2030}
 #fvp:not(:empty){margin-top:10px}
+/* محاولة تجريبية ثم إرسال */
+.tsbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;font-size:14px}
+.tsbar .btn{padding:6px 18px;font-size:15px}.tsbar .btn:disabled{opacity:.45}.tsn{color:var(--ink);opacity:.85}
+.tssend{background:var(--g)!important;color:#fff!important;animation:tspulse .9s ease 2}
+.opt.sel,.gest button.sel,.lt.sel,.fpick button.sel{animation:tspop .25s ease;outline:3px solid var(--plum);outline-offset:1px}
+.lt.sel,.lt.tsok{opacity:1}
+.tsok{outline:3px solid var(--g)!important;outline-offset:1px;animation:tspop .3s ease}
+.tsshake{animation:tsshake .4s}
+@keyframes tspop{50%{transform:scale(1.04)}}@keyframes tsshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}@keyframes tspulse{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.tssend,.tsok,.tsshake,.opt.sel,.gest button.sel,.lt.sel,.fpick button.sel{animation:none}}

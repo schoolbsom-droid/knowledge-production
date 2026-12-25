@@ -22,14 +22,14 @@ function ifPlay({ a, body, rec, got }) {
     <div class="fms" id="ims"><span class="fmsi">${s.i}</span><div class="fmst"><b>مهارة المرحلة: ${esc(s.n)}</b><div id="imt">${s.task}</div></div><span id="istar"></span></div>
     <div id="iw" style="margin-top:10px"></div><div id="if"></div>`;
     const W = $('#iw', host), F = $('#if', host);
-    let tries = 0, won = !!done(i);
-    const miss = m => { tries++; beep(0); F.innerHTML = `<div class="fb no">${m}</div>`; };
+    let tries = 0, won = !!done(i); const F1 = freeTry();
+    const miss = m => { if (!won && !F1.free()) tries++; beep(0); F.innerHTML = `<div class="fb no">${m}</div>`; };
     const note = m => { F.innerHTML = `<div class="fb info">${m}</div>`; };
     const paintStar = () => { $('#istar', host).innerHTML = fst(won ? (stars(i) || (tries === 0 ? 3 : tries <= 2 ? 2 : 1)) : 0); $('#ims', host).classList.toggle('won', won); };
     const win = msg => {
       F.innerHTML = `<div class="fb ok">✔ ${msg || 'أحسنتِ!'}</div>`;
       if (won) return; won = true; const st = tries === 0 ? 3 : tries <= 2 ? 2 : 1; beep(1);
-      if (rec('k' + i, [0, 5, 7, 10][st], { tries, stars: st })) toast(`${'★'.repeat(st)} أتممتِ مرحلة «${s.title}»`);
+      if (rec('k' + i, [0, 5, 7, 10][st], { tries, tw: F1.tw, stars: st })) toast(`${'★'.repeat(st)} أتممتِ مرحلة «${s.title}»`);
       $('#imt', host).innerHTML = `<b style="color:var(--g)">✔ أتممتِ مهمة المرحلة!</b>${!solo && pos(i) < VIS.length ? ' <span class="mute">انتقلي إلى المرحلة التالية من الخريطة.</span>' : ''}`;
       paintStar(); paintTiles();
       if (!solo && VIS.every(j => done(j))) { confetti(); toast('🏆 لقبكِ الآن: كاتبة الشروط الماهرة'); }

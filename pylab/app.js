@@ -254,19 +254,48 @@ function vLesson() {
 
 /* ---------- عناصر مشتركة ---------- */
 function codeHTML(c) { return `<pre class="mono">${esc(c)}</pre>`; }
+/* ---------- محاولة تجريبية (لا تُحسب) ثم إرسال ----------
+   tw = 1 يعني أخطأت في التجربة: يُحفظ للمعلمة ولا ينقص النقاط */
+// ١) الاختيار: تحدد زرًا ← جرّبي ← إرسال
+function pickSend(btns, bar, isOk, { ready = () => true, onTrial, onWrong, onRight, final } = {}) {
+  let sel = null, trial = true, tries = 0, tw = 0;
+  bar.className = 'tsbar'; bar.innerHTML = '<button class="btn tsgo" disabled>🧪 جرّبي</button><span class="tsn">محاولة أولى لا تُحسب</span>';
+  const go_ = $('.tsgo', bar), note = $('.tsn', bar);
+  const upd = () => { go_.disabled = !(sel && ready()); };
+  const wrongMark = b => { b.classList.remove('sel', 'tsok'); b.classList.add('no', 'tsshake'); b.disabled = true; sel = null; upd(); };
+  btns.forEach(b => b.onclick = () => { sel = b; btns.forEach(x => { x.classList.toggle('sel', x === b); x.classList.remove('tsok'); }); upd(); });
+  go_.onclick = () => {
+    if (!sel || !ready()) return; const b = sel, ok = isOk(b);
+    if (trial) {
+      trial = false; go_.textContent = '📨 إرسال'; go_.classList.add('tssend'); beep(ok); if (!ok) tw = 1; onTrial && onTrial(ok, b);
+      if (ok) { b.classList.add('tsok'); note.innerHTML = '<b style="color:var(--g)">✔ صحيحة!</b> أرسليها الآن لتُحسب.'; }
+      else { wrongMark(b); note.innerHTML = '<b style="color:var(--r)">✘ ليست هذه</b> ولم تُحسب. اختاري غيرها ثم أرسلي.'; }
+      return;
+    }
+    if (ok || final) { bar.remove(); beep(ok); btns.forEach(x => x.classList.remove('sel', 'tsok')); onRight(b, tries, tw); }
+    else { beep(0); tries++; wrongMark(b); note.textContent = ''; onWrong && onWrong(b); }
+  };
+  return { upd };
+}
+// ٢) زر التحقق: أول ضغطة تجربة، وما بعدها إرسال
+function trialStep(btn) {
+  const t = { on: true, tw: 0, label: () => t.on ? '🧪 جرّبي' : '📨 إرسال', use(ok) { t.on = false; if (!ok) t.tw = 1; const b = btn && btn(); if (b) { b.textContent = t.label(); b.classList.add('tssend'); } } };
+  const b = btn && btn(); if (b) b.textContent = t.label(); return t;
+}
+const TRY_OK = '<div class="fb ok">✔ صحيح! اضغطي «📨 إرسال» ليُحسب لكِ.</div>', TRY_NO = '<b>🧪 محاولة تجريبية لم تُحسب.</b> ';
+// ٣) الأنشطة الفورية (مطابقة، فخ، مراحل…): أول خطأ تجريبي لا يُحسب
+function freeTry() { const t = { tw: 0, free() { if (t.tw) return false; t.tw = 1; toast('🧪 محاولة تجريبية، لم تُحسب'); return true; } }; return t; }
 // سؤال اختيار من متعدد قابل لإعادة المحاولة
 function mcq(host, q, { key, ctx, pts = 10, retry = 5, onDone, mono, noShuffle } = {}) {
   const prev = key && ctx.got(key);
   const idx = noShuffle ? q.o.map((_, i) => i) : shuffle(q.o.map((_, i) => i));
-  const el = h(`<div class="q"><div class="qt">${rich(q.q)}</div>${q.code ? codeHTML(q.code) : ''}<div class="opts">${idx.map(i => `<button class="opt ${mono || q.mono ? 'mono' : ''}" data-i="${i}">${mono || q.mono ? esc(q.o[i]).replace(/\n/g, '<br>') : rich(q.o[i])}</button>`).join('')}</div><div class="fbw"></div></div>`);
-  host.appendChild(el); let tries = 0;
+  const el = h(`<div class="q"><div class="qt">${rich(q.q)}</div>${q.code ? codeHTML(q.code) : ''}<div class="opts">${idx.map(i => `<button class="opt ${mono || q.mono ? 'mono' : ''}" data-i="${i}">${mono || q.mono ? esc(q.o[i]).replace(/\n/g, '<br>') : rich(q.o[i])}</button>`).join('')}</div><div class="ts"></div><div class="fbw"></div></div>`);
+  host.appendChild(el);
   const fin = (ok) => { $$('.opt', el).forEach(b => { b.disabled = true; if (+b.dataset.i === q.a) b.classList.add('ok'); }); if (q.why) $('.fbw', el).innerHTML = `<div class="fb ${ok ? 'ok' : 'info'}">${ok ? '✔ أحسنتِ! ' : ''}${rich(q.why)}</div>`; else if (ok) $('.fbw', el).innerHTML = '<div class="fb ok">✔ أحسنتِ!</div>'; };
-  if (prev) { fin(true); onDone && onDone(true, true); return el; }
-  $$('.opt', el).forEach(b => b.onclick = () => {
-    const i = +b.dataset.i;
-    if (i === q.a) { beep(1); const s = tries ? retry : pts; if (key) ctx.rec(key, s, { tries }); b.classList.add('ok'); fin(true); onDone && onDone(true, false, tries); }
-    else { beep(0); tries++; b.classList.add('no'); b.disabled = true; $('.fbw', el).innerHTML = `<div class="fb no">ليست هذه. ${q.hint || 'فكّري مرة أخرى وجرّبي إجابة ثانية.'}</div>`; }
-  });
+  if (prev) { $('.ts', el).remove(); fin(true); onDone && onDone(true, true); return el; }
+  const no = () => { $('.fbw', el).innerHTML = `<div class="fb no">ليست هذه. ${q.hint || 'فكّري مرة أخرى وجرّبي إجابة ثانية.'}</div>`; };
+  pickSend($$('.opt', el), $('.ts', el), b => +b.dataset.i === q.a, { onTrial: ok => { if (!ok && q.hint) no(); }, onWrong: no,
+    onRight: (b, tries, tw) => { if (key) ctx.rec(key, tries ? retry : pts, { tries, tw }); b.classList.add('ok'); fin(true); onDone && onDone(true, false, tries, tw); } });
   return el;
 }
 
@@ -356,10 +385,10 @@ R.traffic = ({ a, body, rec, got }) => {
   ${zone(2, 'OPINION LIGHT', 'عبّري عن رأيكِ', L3('أوافق', 'غير متأكدة', 'لا أوافق'), a.opinion.map((x, i) => `<div class="tl-item" id="o${i}"><div>${rich(x.s)}<input class="in" style="margin-top:6px" placeholder="رأيي لأن… / الدليل…" maxlength="200"><div class="fbw"></div></div>${lights('o' + i)}</div>`).join(''))}
   ${zone(3, 'MOVE WITH THE LIGHT', 'استجيبي بالحركة', `<span>اختاري الحركة التي ستؤدينها في الفصل:</span>`, a.move.map((x, i) => `<div class="tl-item" id="m${i}" style="grid-template-columns:1fr"><div>${rich(x.s)}</div><div class="gest">${['g', 'y', 'r'].map(c => `<button data-c="${c}">${GEST[c][0]}${GEST[c][1]}</button>`).join('')}</div><div class="fbw"></div></div>`).join(''))}</div>`;
   a.show.forEach((x, i) => {
-    const row = $('#s' + i, body), tries = { n: 0 };
+    const row = $('#s' + i, body);
     const fin = () => { $$('.lt', row).forEach(b => { b.disabled = true; if (b.dataset.c === x.a) b.classList.add('on', 'right'); }); $('.fbw', row).innerHTML = `<div class="fb ${x.a === 'g' ? 'ok' : 'info'}">✍ ${rich(x.fix)}</div>`; };
     if (got('s' + i)) return fin();
-    $$('.lt', row).forEach(b => b.onclick = () => { if (b.dataset.c === x.a) { beep(1); rec('s' + i, tries.n ? 5 : 10, { tries: tries.n }); fin(); } else { beep(0); tries.n++; b.disabled = true; b.classList.add('on'); $('.fbw', row).innerHTML = '<div class="fb no">ليس هذا اللون. اقرئي العبارة مرة أخرى بدقة.</div>'; } });
+    const bar = h('<div></div>'); $('.fbw', row).before(bar); pickSend($$('.lt', row), bar, b => b.dataset.c === x.a, { onRight: (b, n, tw) => { rec('s' + i, n ? 5 : 10, { tries: n, tw }); fin(); }, onWrong: () => { $('.fbw', row).innerHTML = '<div class="fb no">ليس هذا اللون. اقرئي العبارة مرة أخرى بدقة.</div>'; } });
   });
   a.opinion.forEach((x, i) => {
     const row = $('#o' + i, body), inp = $('input', row); let col = null; const g = got('o' + i);
@@ -369,10 +398,10 @@ R.traffic = ({ a, body, rec, got }) => {
     inp.onkeydown = e => { if (e.key === 'Enter') tryRec(); }; inp.onblur = tryRec;
   });
   a.move.forEach((x, i) => {
-    const row = $('#m' + i, body), tries = { n: 0 };
+    const row = $('#m' + i, body);
     const fin = () => { $$('.gest button', row).forEach(b => { b.disabled = true; if (b.dataset.c === x.a) b.classList.add('ok'); }); $('.fbw', row).innerHTML = `<div class="fb ok">${rich(x.why)}</div>`; };
     if (got('m' + i)) return fin();
-    $$('.gest button', row).forEach(b => b.onclick = () => { if (b.dataset.c === x.a) { beep(1); rec('m' + i, tries.n ? 5 : 10, { tries: tries.n }); fin(); } else { beep(0); tries.n++; b.classList.add('no'); b.disabled = true; } });
+    const bar = h('<div></div>'); $('.fbw', row).before(bar); pickSend($$('.gest button', row), bar, b => b.dataset.c === x.a, { onRight: (b, n, tw) => { rec('m' + i, n ? 5 : 10, { tries: n, tw }); fin(); } });
   });
 };
 
@@ -382,10 +411,10 @@ R.tpr = ({ a, body, rec, got }) => {
     body.appendChild(h(`<h3 style="margin:4px 0">👍 مقياس الإبهام <span class="mode">THUMB METER</span></h3>`));
     a.thumbs.forEach((x, i) => {
       const row = h(`<div class="q"><div class="qt">${rich(x.s)}</div><div class="gest">${Object.entries(TH).map(([k, v]) => `<button data-c="${k}"><span style="font-size:24px">${v[0]}</span>${v[1]}</button>`).join('')}</div><div class="fbw"></div></div>`);
-      body.appendChild(row); const tries = { n: 0 };
+      body.appendChild(row);
       const fin = () => { $$('button', row).forEach(b => { b.disabled = true; if (b.dataset.c === x.a) b.classList.add('ok'); }); $('.fbw', row).innerHTML = `<div class="fb info">${rich(x.why)}</div>`; };
       if (got('t' + i)) return fin();
-      $$('button', row).forEach(b => b.onclick = () => { if (b.dataset.c === x.a) { beep(1); rec('t' + i, tries.n ? 5 : 10, { tries: tries.n }); fin(); } else { beep(0); tries.n++; b.classList.add('no'); b.disabled = true; $('.fbw', row).innerHTML = '<div class="fb no">فكّري مرة أخرى… ما الدليل من الدرس؟</div>'; } });
+      const bar = h('<div></div>'); $('.fbw', row).before(bar); pickSend($$('.gest button', row), bar, b => b.dataset.c === x.a, { onRight: (b, n, tw) => { rec('t' + i, n ? 5 : 10, { tries: n, tw }); fin(); }, onWrong: () => { $('.fbw', row).innerHTML = '<div class="fb no">فكّري مرة أخرى… ما الدليل من الدرس؟</div>'; } });
     });
   }
   if (a.conf) {
@@ -393,13 +422,14 @@ R.tpr = ({ a, body, rec, got }) => {
     body.appendChild(h(`<p class="mute" style="margin:0 0 6px;font-size:14px">اختاري الإجابة، ثم ثقتكِ: ١ خمّنت • ٢ عندي فكرة • ٣ شبه متأكدة • ٤ متأكدة • ٥ أستطيع شرحها لغيري.</p>`));
     a.conf.forEach((x, i) => {
       const row = h(`<div class="q"><div class="qt">${esc(x.q)}</div>${codeHTML(x.code)}<div class="opts">${x.o.map((o, j) => `<button class="opt mono" data-i="${j}">${esc(o)}</button>`).join('')}</div><div class="conf" style="margin-top:8px" hidden>${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}">${ar(n)}</button>`).join('')}</div><div class="fbw"></div></div>`);
-      body.appendChild(row); let pick = null;
+      body.appendChild(row);
       const show = (p, n) => { const ok = p === x.a; $$('.opt', row).forEach(b => { b.disabled = true; if (+b.dataset.i === x.a) b.classList.add('ok'); else if (+b.dataset.i === p) b.classList.add('no'); }); $$('.conf button', row).forEach(b => { b.disabled = true; b.classList.toggle('on', +b.dataset.n === n); }); $('.conf', row).hidden = false;
         const msg = ok && n >= 4 ? 'إجابة صحيحة وثقة عالية: ممتاز! 💪' : ok ? 'إجابتكِ صحيحة، ثقي بنفسكِ أكثر 🌱' : n >= 4 ? 'كنتِ واثقة لكن الإجابة غير صحيحة؛ راجعي هذا الجزء جيدًا 🔍' : 'جيد أنكِ عرفتِ أنكِ غير متأكدة؛ راجعي المثال وجرّبيه في المعمل.';
         $('.fbw', row).innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${msg}</div>`; };
       const g = got('c' + i); if (g) return show(g.d.p, g.d.n);
-      $$('.opt', row).forEach(b => b.onclick = () => { pick = +b.dataset.i; $$('.opt', row).forEach(x => x.classList.toggle('sel', x === b)); $('.conf', row).hidden = false; });
-      $$('.conf button', row).forEach(b => b.onclick = () => { if (pick == null) return; const n = +b.dataset.n; rec('c' + i, pick === x.a ? 10 : 0, { p: pick, n }); beep(pick === x.a); show(pick, n); });
+      let n = 0, n0; const bar = h('<div></div>'); $('.fbw', row).before(bar); $('.conf', row).hidden = false;
+      const ps = pickSend($$('.opt', row), bar, b => +b.dataset.i === x.a, { ready: () => n > 0, final: 1, onTrial: () => { n0 = n; }, onRight: (b, t, tw) => { const p = +b.dataset.i; rec('c' + i, p === x.a ? 10 : 0, { p, n, n0, tw }); show(p, n); } });
+      $$('.conf button', row).forEach(b => b.onclick = () => { n = +b.dataset.n; $$('.conf button', row).forEach(z => z.classList.toggle('on', z === b)); ps.upd(); });
     });
   }
 };
@@ -415,12 +445,14 @@ function orderTask(host, lines, onOk) {
     $$('.pool li', el).forEach(li => li.onclick = () => { built.push(+li.dataset.i); paint(); });
     $$('.built li', el).forEach(li => li.onclick = () => { built = built.filter(x => x !== +li.dataset.i); paint(); });
   };
-  paint(); let tries = 0;
+  paint(); let tries = 0; const T = trialStep(() => $('.chk', el));
   $('.clr', el).onclick = () => { built = []; paint(); };
   $('.chk', el).onclick = () => {
     if (built.length < lines.length) return $('.fbw', el).innerHTML = '<div class="fb info">أكملي ترتيب كل الأسطر أولًا.</div>';
-    if (built.every((v, i) => lines[v] === lines[i])) { beep(1); $('.fbw', el).innerHTML = '<div class="fb ok">✔ ترتيب صحيح!</div>'; $$('button', el).forEach(b => b.disabled = true); onOk(tries); }
-    else { beep(0); tries++; const bad = built.findIndex((v, i) => lines[v] !== lines[i]); $('.fbw', el).innerHTML = `<div class="fb no">السطر رقم ${ar(bad + 1)} ليس في مكانه. فكّري: ماذا يجب أن يحدث أولًا؟</div>`; }
+    const good = built.every((v, i) => lines[v] === lines[i]), was = T.on; if (was) T.use(good);
+    if (good && was) { beep(1); $('.fbw', el).innerHTML = TRY_OK; return; }
+    if (good) { beep(1); $('.fbw', el).innerHTML = '<div class="fb ok">✔ ترتيب صحيح!</div>'; $$('button', el).forEach(b => b.disabled = true); onOk(tries, T.tw); }
+    else { beep(0); if (!was) tries++; const bad = built.findIndex((v, i) => lines[v] !== lines[i]); $('.fbw', el).innerHTML = `<div class="fb no">${was ? TRY_NO : ''}السطر رقم ${ar(bad + 1)} ليس في مكانه. فكّري: ماذا يجب أن يحدث أولًا؟</div>`; }
   };
   return el;
 }
@@ -430,12 +462,12 @@ function matchTask(host, pairs, onOk, mono) {
   const L = shuffle(pairs.map((_, i) => i)), Rr = shuffle(pairs.map((_, i) => i));
   $('.l', el).innerHTML = L.map(i => `<button data-i="${i}" class="${mono === 'l' ? 'mono' : ''}">${mono === 'l' ? esc(pairs[i][0]) : rich(pairs[i][0])}</button>`).join('');
   $('.r', el).innerHTML = Rr.map(i => `<button data-i="${i}" class="${mono === 'r' ? 'mono' : ''}">${mono === 'r' ? esc(pairs[i][1]) : rich(pairs[i][1])}</button>`).join('');
-  let sel = null, wrong = 0, ok = 0;
+  let sel = null, wrong = 0, ok = 0; const F1 = freeTry();
   $$('.l button', el).forEach(b => b.onclick = () => { if (b.classList.contains('ok')) return; sel = b; $$('.l button', el).forEach(x => x.classList.toggle('sel', x === b)); });
   $$('.r button', el).forEach(b => b.onclick = () => {
     if (!sel || b.classList.contains('ok')) return;
-    if (sel.dataset.i === b.dataset.i) { beep(1); sel.classList.remove('sel'); sel.classList.add('ok'); b.classList.add('ok'); sel = null; ok++; if (ok === pairs.length) { fb.innerHTML = '<div class="fb ok">✔ طابقتِ الكل!</div>'; onOk(wrong); } }
-    else { beep(0); wrong++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
+    if (sel.dataset.i === b.dataset.i) { beep(1); sel.classList.remove('sel'); sel.classList.add('ok'); b.classList.add('ok'); sel = null; ok++; if (ok === pairs.length) { fb.innerHTML = '<div class="fb ok">✔ طابقتِ الكل!</div>'; onOk(wrong, F1.tw); } }
+    else { beep(0); if (!F1.free()) wrong++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
   });
   return el;
 }
@@ -443,7 +475,7 @@ function doneMatch(host, pairs) { host.innerHTML = `<div class="match"><div clas
 
 R.match = ({ a, body, rec, got }) => {
   if (got('all')) return doneMatch(body, a.pairs);
-  matchTask(body, a.pairs, w => rec('all', Math.max(0, a.pairs.length * 5 - w * 2), { wrong: w }), a.mono);
+  matchTask(body, a.pairs, (w, tw) => rec('all', Math.max(0, a.pairs.length * 5 - w * 2), { wrong: w, tw }), a.mono);
 };
 
 R.quiz = ({ a, body, rec, got }) => {
@@ -474,11 +506,11 @@ R.mission = ({ a, body, rec, got }) => {
   const openM = i => {
     const m = a.missions[i]; const md = h(`<div class="modal"><div class="card"><div class="row" style="justify-content:space-between"><span class="mode">${m.type}</span><button class="btn ghost" style="padding:4px 12px">✕</button></div><h2 class="h2" style="margin-top:8px">المهمة ${ar(i + 1)}: ${m.ar}</h2><div id="mb"></div></div></div>`);
     document.body.appendChild(md); const close = () => { md.remove(); paint(); }; $('.btn', md).onclick = close; md.onclick = e => { if (e.target === md) close(); };
-    const mb = $('#mb', md), win = (s, tr) => { if (rec('m' + i, s, { tries: tr || 0 })) { toast(`🔓 حصلتِ على الحرف ${m.r}`); } mb.appendChild(h(`<div class="fb ok" style="text-align:center;font-size:18px">الحرف السري: <b class="mono" style="font-size:28px">${m.r}</b> <button class="btn" style="margin-right:10px">رجوع للوحة</button></div>`)); $('.fb.ok:last-child .btn', mb).onclick = close; };
+    const mb = $('#mb', md), win = (s, tr, tw) => { if (rec('m' + i, s, { tries: tr || 0, tw })) { toast(`🔓 حصلتِ على الحرف ${m.r}`); } mb.appendChild(h(`<div class="fb ok" style="text-align:center;font-size:18px">الحرف السري: <b class="mono" style="font-size:28px">${m.r}</b> <button class="btn" style="margin-right:10px">رجوع للوحة</button></div>`)); $('.fb.ok:last-child .btn', mb).onclick = close; };
     if (got('m' + i)) { mb.innerHTML = `<div class="fb ok">أنجزتِ هذه المهمة، والحرف هو <b class="mono">${m.r}</b>.</div>`; return; }
-    if (m.kind === 'order') { mb.appendChild(h(`<p>${rich(m.q)}</p>`)); orderTask(mb, m.lines, t => win(t ? 5 : 10, t)); }
-    else if (m.kind === 'match') { mb.appendChild(h(`<p>${rich(m.q)}</p>`)); matchTask(mb, m.pairs, w => win(w > 1 ? 5 : 10, w), 'l'); }
-    else mcq(mb, m, { onDone: (ok, old, tr) => win(tr ? 5 : 10, tr), mono: m.mono });
+    if (m.kind === 'order') { mb.appendChild(h(`<p>${rich(m.q)}</p>`)); orderTask(mb, m.lines, (t, tw) => win(t ? 5 : 10, t, tw)); }
+    else if (m.kind === 'match') { mb.appendChild(h(`<p>${rich(m.q)}</p>`)); matchTask(mb, m.pairs, (w, tw) => win(w > 1 ? 5 : 10, w, tw), 'l'); }
+    else mcq(mb, m, { onDone: (ok, old, tr, tw) => win(tr ? 5 : 10, tr, tw), mono: m.mono });
   };
   paint();
 };

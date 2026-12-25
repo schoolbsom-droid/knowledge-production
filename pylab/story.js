@@ -28,7 +28,7 @@ function memView(m) {
 
 /* نشاط الحكاية */
 function storyAct({ a, body, rec, got }) {
-  let i = -1, mem = { vars: [] }, tries = 0;
+  let i = -1, mem = { vars: [] }, tries = 0, F1 = freeTry();
   body.innerHTML = `<div class="city"><div class="sky">${a.scene}</div></div>
   <div class="stwrap"><div class="stcode"><div class="tb">🐍 الكود الذي ينفّذه برق</div>${a.code.map((l, k) => `<div class="cl" data-l="${k}"><span class="n">${k + 1}</span><span class="t">${esc(l)}</span></div>`).join('')}</div><div id="mem"></div></div>
   <div class="stsay"><div class="who">${barq('happy')}</div><div class="bub" id="bub"></div></div>
@@ -44,19 +44,19 @@ function storyAct({ a, body, rec, got }) {
   };
   const step = () => {
     if (i >= a.steps.length - 1) return finish();
-    i++; const s = a.steps[i], k = 'a' + i; tries = 0;
+    i++; const s = a.steps[i], k = 'a' + i; tries = 0; F1 = freeTry();
     $$('.cl', body).forEach(c => c.classList.toggle('on', +c.dataset.l === s.ln));
     if (!s.ask) return apply();
     nx.disabled = true; face('think');
-    const done = () => { if (rec(k, tries ? 2 : 5, { tries })) toast(tries ? '+٢ ⭐' : '+٥ ⭐ أنتِ معالج ماهر!'); beep(1); apply(); };
+    const done = () => { if (rec(k, tries ? 2 : 5, { tries, tw: F1.tw })) toast(tries ? '+٢ ⭐' : '+٥ ⭐ أنتِ معالج ماهر!'); beep(1); apply(); };
     if (s.ask.o) {
       bub.innerHTML = `<b>أنتِ المعالج الآن!</b> ${rich(s.ask.q)}<div class="row" style="margin-top:6px">${s.ask.o.map((o, j) => `<button class="btn ghost" data-j="${j}" style="padding:4px 16px">${esc(o)}</button>`).join('')}</div>`;
-      $$('button', bub).forEach(b => b.onclick = () => { if (+b.dataset.j === s.ask.a) done(); else { tries++; beep(0); b.disabled = true; b.style.opacity = .4; } });
+      $$('button', bub).forEach(b => b.onclick = () => { if (+b.dataset.j === s.ask.a) done(); else { if (!F1.free()) tries++; beep(0); b.disabled = true; b.style.opacity = .4; } });
     } else {
       bub.innerHTML = `<b>أنتِ المعالج الآن!</b> ${rich(s.ask.q)} <span class="mute">(اضغطي على المكان الصحيح في الذاكرة ☝)</span>`;
       $$('#mem button', body).forEach(b => b.onclick = () => {
         if (b.dataset.kind === s.ask.t[0] && b.dataset.id === String(s.ask.t[1])) done();
-        else { tries++; beep(0); b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 600); bub.querySelector('.hn')?.remove(); bub.insertAdjacentHTML('beforeend', `<div class="hn fb no" style="margin-top:6px">${rich(s.ask.hint || 'ليس هنا. فكّري مرة أخرى.')}</div>`); }
+        else { if (!F1.free()) tries++; beep(0); b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 600); bub.querySelector('.hn')?.remove(); bub.insertAdjacentHTML('beforeend', `<div class="hn fb no" style="margin-top:6px">${rich(s.ask.hint || 'ليس هنا. فكّري مرة أخرى.')}</div>`); }
       });
     }
   };

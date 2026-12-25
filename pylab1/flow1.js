@@ -62,10 +62,10 @@ function fShapes({ a, body, rec, got }) {
   $$('.fcard[data-k]', body).forEach(c => c.onclick = () => c.classList.toggle('flip'));
   const QS = [['«أدخل عمر الطالبة»', 'para'], ['«المتوسط = المجموع ÷ 3»', 'rect'], ['«هل العدد أكبر من 10؟»', 'dia'], ['«النهاية»', 'oval'], ['«اطبع النتيجة على الشاشة»', 'para']];
   QS.forEach(([t, s], i) => {
-    const row = h(`<div class="q"><div class="qt">${ar(i + 1)}. ما الشكل المناسب للخطوة ${t}؟</div><div class="fpick">${Object.keys(FK).map(k => `<button data-k="${k}" title="${FK[k].n}">${miniShape(k, 84)}<span>${FK[k].n}</span></button>`).join('')}</div><div class="fbw"></div></div>`); $('#fq', body).appendChild(row); let tries = 0;
+    const row = h(`<div class="q"><div class="qt">${ar(i + 1)}. ما الشكل المناسب للخطوة ${t}؟</div><div class="fpick">${Object.keys(FK).map(k => `<button data-k="${k}" title="${FK[k].n}">${miniShape(k, 84)}<span>${FK[k].n}</span></button>`).join('')}</div><div class="fbw"></div></div>`); $('#fq', body).appendChild(row);
     const fin = () => { $$('button', row).forEach(b => { b.disabled = true; if (b.dataset.k === s) b.classList.add('ok'); }); $('.fbw', row).innerHTML = `<div class="fb ok">✔ ${FK[s].n} «${FK[s].nick}»: ${FK[s].job}</div>`; };
     if (got('s' + i)) return fin();
-    $$('button', row).forEach(b => b.onclick = () => { if (b.dataset.k === s) { beep(1); rec('s' + i, tries ? 2 : 5, { tries }); fin(); } else { beep(0); tries++; b.classList.add('no'); b.disabled = true; } });
+    const bar = h('<div></div>'); $('.fbw', row).before(bar); pickSend($$('.fpick button', row), bar, b => b.dataset.k === s, { onRight: (b, tries, tw) => { rec('s' + i, tries ? 2 : 5, { tries, tw }); fin(); } });
   });
 }
 
@@ -152,12 +152,12 @@ function fPlay({ a, body, rec, got }) {
     const draw = () => { xc.innerHTML = chartSVG(ex, G, dopt); svg = $('.fchart', xc); tok = $('.ftok', svg); svg.classList.toggle('clk', !!clickNode); $$('.fn', svg).forEach(g => g.onclick = () => clickNode && clickNode(g.dataset.id, g)); };
     const setClick = fn => { clickNode = fn; svg && svg.classList.toggle('clk', !!fn); };
     const shake = g => { g.classList.add('shake'); setTimeout(() => g.classList.remove('shake'), 400); };
-    const miss = msg => { tries++; beep(0); mf.innerHTML = `<div class="fb no">${msg}</div>`; };
+    const F1 = freeTry(), miss = msg => { if (!won && !F1.free()) tries++; beep(0); mf.innerHTML = `<div class="fb no">${msg}</div>`; };
     const note = msg => { mf.innerHTML = `<div class="fb info">${msg}</div>`; };
     const paintStar = () => { const m = mdone(i); $('#fmstar', host).innerHTML = fStars(won ? (m ? (m.d?.stars || 3) : wonStars) : 0); $('#fms', host).classList.toggle('won', won); };
     const win = (msg, redraw) => {
       if (won) return; won = true; wonStars = tries === 0 ? 3 : tries <= 2 ? 2 : 1; beep(1);
-      if (rec('m' + i, tries ? 3 : 5, { tries, stars: wonStars })) toast(`${'★'.repeat(wonStars)} أتممتِ مهارة «${sk.n}»`);
+      if (rec('m' + i, tries ? 3 : 5, { tries, tw: F1.tw, stars: wonStars })) toast(`${'★'.repeat(wonStars)} أتممتِ مهارة «${sk.n}»`);
       $('#fmt', host).innerHTML = `<b style="color:var(--g)">✔ أتممتِ مهمة المرحلة!</b> ${msg || ''}${!solo && pos(i) < VIS.length ? ' <span class="mute">فُتحت المرحلة التالية 🔓</span>' : ''}`; mc.innerHTML = ''; mf.innerHTML = '';
       gate = false; drive = false; preset = null; onEnd = onVisit = onReset = null; setClick(null);
       if (redraw) { dopt = {}; draw(); reset(); }
@@ -284,10 +284,10 @@ function fFix({ a, body, rec, got }) {
   body.innerHTML = `<p class="mute">في كل مخطط <b>خطأ واحد</b>: شكل غير مناسب أو خطوة في غير مكانها. اضغطي على الخطوة الخطأ 🔍</p><div class="ffix"></div>`;
   FIX.forEach((f, i) => {
     const ex = { nodes: f.nodes.map(([t, s], j) => ({ id: 'n' + j, k: 'proc', t, r: j, n: j < f.nodes.length - 1 ? 'n' + (j + 1) : null })) }, G = chartGeo(ex), sh = {}; f.nodes.forEach(([, s], j) => sh['n' + j] = s);
-    const card = h(`<div class="bk" style="text-align:center"><div class="bkh"><span class="bkn">المخطط ${ar(i + 1)}</span><span class="sp"></span><span id="fx${i}"></span></div>${chartSVG(ex, G, { shapes: sh })}<div class="fbw"></div></div>`); $('.ffix', body).appendChild(card); let tries = 0;
+    const card = h(`<div class="bk" style="text-align:center"><div class="bkh"><span class="bkn">المخطط ${ar(i + 1)}</span><span class="sp"></span><span id="fx${i}"></span></div>${chartSVG(ex, G, { shapes: sh })}<div class="fbw"></div></div>`); $('.ffix', body).appendChild(card); let tries = 0; const F1 = freeTry();
     const fin = () => { card.querySelector(`.fn[data-id="n${f.bad}"]`).classList.add('bad'); $$('.fn', card).forEach(g => g.style.pointerEvents = 'none'); $('.fbw', card).innerHTML = `<div class="fb ok" style="text-align:right">✔ ${esc(f.why)}</div>`; $('#fx' + i, card).innerHTML = '<span class="badge">✔</span>'; };
     if (got('f' + i)) return fin();
-    $$('.fn', card).forEach(g => { g.style.cursor = 'pointer'; g.onclick = () => { if (g.dataset.id === 'n' + f.bad) { beep(1); rec('f' + i, tries ? 5 : 10, { tries }); fin(); } else { beep(0); tries++; g.classList.add('shake'); setTimeout(() => g.classList.remove('shake'), 400); $('.fbw', card).innerHTML = '<div class="fb no">هذه الخطوة سليمة. دققي في الأشكال وفي الترتيب.</div>'; } }; });
+    $$('.fn', card).forEach(g => { g.style.cursor = 'pointer'; g.onclick = () => { if (g.dataset.id === 'n' + f.bad) { beep(1); rec('f' + i, tries ? 5 : 10, { tries, tw: F1.tw }); fin(); } else { beep(0); if (!F1.free()) tries++; g.classList.add('shake'); setTimeout(() => g.classList.remove('shake'), 400); $('.fbw', card).innerHTML = '<div class="fb no">هذه الخطوة سليمة. دققي في الأشكال وفي الترتيب.</div>'; } }; });
   });
 }
 

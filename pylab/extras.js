@@ -59,11 +59,14 @@ function mindAct({ a, body, rec, got }) {
     c.onclick = () => put(sel); c.ondragover = e => { e.preventDefault(); c.classList.add('over'); }; c.ondragleave = () => c.classList.remove('over');
     c.ondrop = e => { e.preventDefault(); c.classList.remove('over'); put(+e.dataTransfer.getData('text/plain')); }; });
   $('#mmr', body).onclick = () => { place = {}; paint(); $('#mmf', body).innerHTML = ''; };
+  const T = trialStep(() => $('#mmk', body));
   $('#mmk', body).onclick = () => {
     if (Object.keys(place).length < a.items.length) return $('#mmf', body).innerHTML = '<div class="fb info">وزّعي كل البطاقات أولًا.</div>';
     const bad = a.items.map((it, i) => place[i] !== it[1] ? i : -1).filter(i => i >= 0);
-    if (bad.length) { tries++; beep(0); bad.forEach(i => delete place[i]); paint(); $('#mmf', body).innerHTML = `<div class="fb no">${ar(bad.length)} من البطاقات في الفرع الخطأ، وأعدناها إلى الأسفل. فكّري: ما الذي يجمع بطاقات كل فرع؟</div>`; return; }
-    const s = Math.max(8, 20 - tries * 4); if (rec('mm', s, { tries })) { confetti(); toast(`🧠 +${ar(s)} ⭐`); }
+    const was = T.on; if (was) T.use(!bad.length);
+    if (was && !bad.length) { beep(1); $('#mmf', body).innerHTML = TRY_OK; return; }
+    if (bad.length) { if (!was) tries++; beep(0); bad.forEach(i => delete place[i]); paint(); $('#mmf', body).innerHTML = `<div class="fb no">${was ? TRY_NO : ''}${ar(bad.length)} من البطاقات في الفرع الخطأ، وأعدناها إلى الأسفل. فكّري: ما الذي يجمع بطاقات كل فرع؟</div>`; return; }
+    const s = Math.max(8, 20 - tries * 4); if (rec('mm', s, { tries, tw: T.tw })) { confetti(); toast(`🧠 +${ar(s)} ⭐`); }
     $('#mmf', body).innerHTML = `<div class="fb ok">✔ اكتملت خريطتكِ الذهنية!</div>`; $('.mm', body).classList.add('done');
   };
   if (prev) a.items.forEach((it, i) => place[i] = it[1]);
