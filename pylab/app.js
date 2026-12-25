@@ -36,7 +36,9 @@ function sync(visit) {
     rpc('api_lab_save', { p_lab: LAB, p_student: S.user.sid, p_data: { p: S.p, self: S.self || {}, cele: S.cele || {} }, p_score: totalXP(), p_pct: pct, p_visit: !!visit }).catch(() => {});
   }, visit ? 0 : 2500);
 }
-const sumP = p => Object.values(p || {}).reduce((x, L) => x + Object.values(L).reduce((y, a) => y + Object.values(a.it || {}).reduce((z, v) => z + (v.s || 0), 0), 0), 0);
+// إعادة النشاط: a.old = أول إجابة لكل سؤال (تبقى للمعلمة) و m = أعلى نقاط سابقة؛ النقاط المحسوبة = الأعلى لكل سؤال
+const bestOf = a => { const it = a?.it || {}, old = a?.old || {}; return [...new Set([...Object.keys(it), ...Object.keys(old)])].reduce((x, k) => x + Math.max(it[k]?.s || 0, old[k]?.m || 0), 0); };
+const sumP = p => Object.values(p || {}).reduce((x, L) => x + Object.values(L).reduce((y, a) => y + bestOf(a), 0), 0);
 async function pullServer() {
   try {
     const r = await rpc('api_lab_load', { p_lab: LAB, p_student: S.user.sid });
@@ -47,6 +49,11 @@ const P = (lid, ai) => ((S.p[lid] ||= {})[ai] ||= { it: {} });
 function rec(lid, ai, k, s, data) {
   const a = P(lid, ai); if (a.it[k]) return false;
   a.it[k] = { s, t: Date.now(), ...(data ? { d: data } : {}) }; save(); paintXP(); return true;
+}
+function redo(lid, ai) {
+  const a = P(lid, ai), old = (a.old ||= {});
+  for (const [k, v] of Object.entries(a.it)) old[k] = { ...(old[k] || v), m: Math.max(old[k]?.m || 0, v.s || 0) };
+  a.it = {}; save();
 }
 const got = (lid, ai, k) => (S.p[lid]?.[ai]?.it || {})[k];
 
@@ -81,7 +88,7 @@ function maxOf(a) {
     default: return 0;
   }
 }
-function scoreOf(lid, ai) { const it = S.p[lid]?.[ai]?.it || {}; return Object.values(it).reduce((x, v) => x + (v.s || 0), 0); }
+function scoreOf(lid, ai) { return bestOf(S.p[lid]?.[ai]); }
 function lessonStat(L) {
   let s = 0, m = 0, done = 0, cnt = 0;
   L.acts.forEach((a, i) => { const mx = a.hide ? 0 : maxOf(a); if (!mx) return; cnt++; const sc = Math.min(scoreOf(L.id, i), mx); s += sc; m += mx; if (sc >= mx * 0.6) done++; });
@@ -214,9 +221,10 @@ function vLesson() {
   <div class="card act" id="act"></div>
   <div class="nav"><button class="btn ghost" ${prv != null ? '' : 'disabled'} onclick="go('lesson',${CUR.L},${prv})">→ السابق</button><button class="btn" onclick="${nxt != null ? `go('lesson',${CUR.L},${nxt})` : `go('map')`}">${nxt != null ? 'التالي ←' : 'إلى الخريطة'}</button></div>`;
   const box = $('#act');
-  box.innerHTML = `<div class="acthead"><span class="tag">${TYPE[a.t][1]}</span><div style="flex:1"><h2 class="h2" style="margin:0">${esc(a.title || TYPE[a.t][0])}</h2>${a.p ? `<div class="mute" style="font-size:13px">الكتاب ص${a.p}</div>` : ''}</div><span class="chip" style="background:var(--lilac3);color:var(--plum)" id="sc"></span></div>${a.goal ? `<div class="goal">🎯 ${a.goal}</div>` : ''}<div id="body"></div>`;
+  box.innerHTML = `<div class="acthead"><span class="tag">${TYPE[a.t][1]}</span><div style="flex:1"><h2 class="h2" style="margin:0">${esc(a.title || TYPE[a.t][0])}</h2>${a.p ? `<div class="mute" style="font-size:13px">الكتاب ص${a.p}</div>` : ''}</div><span class="chip" style="background:var(--lilac3);color:var(--plum)" id="sc"></span>${CFG.redo ? '<button class="btn ghost" id="redo" style="padding:4px 14px;font-size:14px" hidden>↻ أعيدي النشاط</button>' : ''}</div>${a.goal ? `<div class="goal">🎯 ${a.goal}</div>` : ''}<div id="body"></div>`;
   const ctx = { L, ai, a, body: $('#body', box), rec: (k, s, d) => { const r = rec(L.id, ai, k, s, d); paintSc(); return r; }, got: k => got(L.id, ai, k) };
-  const paintSc = () => { const mx = maxOf(a); $('#sc').innerHTML = mx ? `⭐ ${ar(Math.min(scoreOf(L.id, ai), mx))} / ${ar(mx)}` : ''; $('#sc').hidden = !mx; };
+  const paintSc = () => { const mx = maxOf(a); $('#sc').innerHTML = mx ? `⭐ ${ar(Math.min(scoreOf(L.id, ai), mx))} / ${ar(mx)}` : ''; $('#sc').hidden = !mx; const rb = $('#redo'); if (rb) rb.hidden = !(mx && scoreOf(L.id, ai) < mx && Object.keys(S.p[L.id]?.[ai]?.it || {}).length); };
+  if ($('#redo')) $('#redo').onclick = () => { if (!confirm('ستحلّين النشاط من جديد. أعلى نتيجة لكِ محفوظة ولن تنقص نقاطكِ. نبدأ؟')) return; redo(L.id, ai); a._pg = 0; go('lesson', CUR.L, ai); };
   paintSc(); R[a.t](ctx);
   if (typeof FILM !== 'undefined') FILM.button(L);
   if (typeof stationOpener === 'function') stationOpener(L, ai);
@@ -560,9 +568,9 @@ R.master = ({ L, body }) => {
   const rows = L.acts.map((a, i) => ({ a, i, mx: a.hide ? 0 : maxOf(a), sc: Math.min(scoreOf(L.id, i), maxOf(a)) })).filter(x => x.mx);
   const self = (S.self ||= {})[L.id] ||= {};
   body.innerHTML = `<div class="row" style="gap:18px;align-items:center"><div style="width:110px">${koda(ok ? 'wow' : 'think')}</div><div style="flex:1"><h2 class="h1" style="font-size:28px">${ok ? 'مبروك! أنتِ «متقنة» لهذه المحطة 🎉' : 'لم تكتمل محطتكِ بعد'}</h2><div class="progress"><i style="width:${st.pct * 100}%"></i></div><p class="mute">نسبة الإتقان: <b>${ar(Math.round(st.pct * 100))}٪</b> (المطلوب ${ar(80)}٪) · النقاط ${ar(st.s)} من ${ar(st.m)}</p></div></div>
-  <table class="skills" style="margin-top:12px"><tr><th>النشاط</th><th>نقاطي</th><th></th></tr>${rows.map(x => `<tr><td>${TYPE[x.a.t][0]}: ${esc(x.a.title || '')}</td><td>${ar(x.sc)} / ${ar(x.mx)}</td><td>${x.sc >= x.mx * .6 ? '✔' : `<button class="btn ghost" style="padding:2px 12px;font-size:13px" onclick="go('lesson',${CUR.L},${x.i})">أكملي</button>`}</td></tr>`).join('')}</table>
+  <table class="skills" style="margin-top:12px"><tr><th>النشاط</th><th>نقاطي</th><th></th></tr>${rows.map(x => `<tr><td>${TYPE[x.a.t][0]}: ${esc(x.a.title || '')}</td><td>${ar(x.sc)} / ${ar(x.mx)}</td><td>${x.sc >= x.mx * .6 && !(CFG.redo && !ok && x.sc < x.mx) ? '✔' : `<button class="btn ghost" style="padding:2px 12px;font-size:13px" onclick="go('lesson',${CUR.L},${x.i})">${CFG.redo && Object.keys(S.p[L.id]?.[x.i]?.it || {}).length ? 'ارفعي نقاطكِ' : 'أكملي'}</button>`}</td></tr>`).join('')}</table>
   <h3 style="margin-top:18px">جدول المهارات (من الكتاب ص٢١٦): قيّمي نفسكِ بصدق</h3><table class="skills">${L.skills.map((s, i) => `<tr><td>${rich(s)}</td><td><div class="conf">${['أتقنت', 'لم أتقن بعد'].map((t, j) => `<button data-i="${i}" data-v="${j}" class="${self[i] === j ? 'on' : ''}">${t}</button>`).join('')}</div></td></tr>`).join('')}</table>
-  ${ok ? '' : say('نصيحة: ابدئي بالأنشطة التي لم تكتمل في الجدول أعلاه؛ أكثرها نقاطًا «تحدي البرمجة» و«المهمة السرية».', 'happy', 'b')}`;
+  ${ok ? '' : say(`نصيحة: ابدئي بالأنشطة التي لم تكتمل في الجدول أعلاه؛ ${CFG.redo ? 'وإن أخطأتِ في نشاط فاضغطي «↻ أعيدي النشاط» داخله لترفعي نقاطكِ.' : 'أكثرها نقاطًا «تحدي البرمجة» و«المهمة السرية».'}`, 'happy', 'b')}`;
   $$('.conf button', body).forEach(b => b.onclick = () => { self[b.dataset.i] = +b.dataset.v; save(); $$(`.conf button[data-i="${b.dataset.i}"]`, body).forEach(x => x.classList.toggle('on', x === b)); });
   if (ok && !(S.cele ||= {})[L.id]) { S.cele[L.id] = 1; save(); confetti(); }
 };

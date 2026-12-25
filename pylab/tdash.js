@@ -5,7 +5,7 @@ async function tData(force) {
   if (TDATA && !force) return TDATA;
   const tok = sessionStorage.getItem('ttok');
   const r = await rpc('api_t_lab_data', { p_token: tok, p_lab: LAB, p_slug: SLUG });
-  TDATA = {}; r.forEach(x => TDATA[x.id] = x.data || {}); return TDATA;
+  TDATA = {}; r.forEach(x => { TDATA[x.id] = x.data || {}; Object.values(TDATA[x.id].p || {}).forEach(l => Object.values(l).forEach(a => { if (a.old) a.it = { ...a.it, ...a.old }; })); }); return TDATA; // بعد «أعيدي النشاط» تبقى أول إجابة هي المعروضة للمعلمة
 }
 const CL = { g: ['أخضر', 'var(--g)'], y: ['أصفر', '#C99700'], r: ['أحمر', 'var(--r)'] };
 const OPN = { g: 'أوافق', y: 'غير متأكدة', r: 'لا أوافق' };

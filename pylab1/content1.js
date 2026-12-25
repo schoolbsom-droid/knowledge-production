@@ -1,6 +1,6 @@
 // محتوى معمل أول متوسط: الوحدة الرابعة «البرمجة مع بايثون» — كتاب المهارات الرقمية أول متوسط (ص١٢٠–١٧٥)
 'use strict';
-window.LABCFG = { grade: 1, gname: 'أول متوسط', slug: 'lab-g1', lab: 'pylab-g1', store: 'pylab-g1-v1', unit: 'الوحدة الرابعة «البرمجة مع بايثون»', sub: 'المهارات الرقمية · أول متوسط · الوحدة الرابعة' };
+window.LABCFG = { redo: 1, grade: 1, gname: 'أول متوسط', slug: 'lab-g1', lab: 'pylab-g1', store: 'pylab-g1-v1', unit: 'الوحدة الرابعة «البرمجة مع بايثون»', sub: 'المهارات الرقمية · أول متوسط · الوحدة الرابعة' };
 const FLOW = {
   oval: '<svg viewBox="0 0 60 30" width="54"><ellipse cx="30" cy="15" rx="27" ry="12" fill="#ECD571" stroke="#534057" stroke-width="2.5"/></svg>',
   para: '<svg viewBox="0 0 60 30" width="54"><path d="M12 3h45l-9 24H3z" fill="#B9DDF5" stroke="#534057" stroke-width="2.5"/></svg>',
