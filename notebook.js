@@ -5,10 +5,11 @@ let ME = null, WHO = {}, VIS = null, D = {}, F = [], CUR = null, SEL = null, BUS
 const phone = () => matchMedia('(pointer:coarse)').matches || innerWidth < 760;
 
 // ---------- الدخول ----------
+const CLS = rpc('api_hw_classes'); CLS.catch(() => {});
 (async () => {
   let o, e1;
   try {
-    const g = {}; (await rpc('api_hw_classes')).forEach(c => (g[c.grade] ||= []).push(c));
+    const g = {}; (await CLS).forEach(c => (g[c.grade] ||= []).push(c));
     o = '<option value="">اختاري الفصل</option>' + Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
   } catch (e) { o = '<option value="">—</option>'; e1 = err(e); }
   for (const i of ['', '2']) { $('c' + i).innerHTML = o; if (e1) msg('lm' + i, 'e', e1); }
@@ -57,7 +58,7 @@ $('go').onclick = async () => {
 $('out').onclick = async () => {
   if (BUSY) return; close(); await save();
   if (DIRTY && !confirm('آخر إجاباتكِ لم تُحفظ بعد بسبب الاتصال. ستبقى على هذا الجهاز. هل تريدين الخروج؟')) return;
-  sessionStorage.removeItem('nb'); onbeforeunload = null; location.hash = ''; location.reload();
+  for (const k of ['nb', 'code', 'sid', 'nbproj']) sessionStorage.removeItem(k); onbeforeunload = null; location.hash = ''; location.reload();
 };
 try { const m = JSON.parse(sessionStorage.nb); enter(m.student).catch(() => sessionStorage.removeItem('nb')); } catch (e) {}
 
@@ -66,8 +67,46 @@ function tab(t) {
   if (t < 1 || t > 3) t = 1; close(); history.replaceState(null, '', '#' + t);
   document.querySelectorAll('nav [data-t]').forEach(b => b.classList.toggle('on', +b.dataset.t === t));
   for (const i of [1, 2, 3]) $('t' + i).hidden = i !== t;
-  const u = t === 1 ? LAB[WHO.grade] : PROJ[WHO.grade], el = $('t' + t);
-  if (t < 3 && !el.firstChild) el.innerHTML = u ? `<iframe src="${u}" title="${t === 1 ? 'المعمل' : 'المشروع'}" allow="clipboard-write;fullscreen"></iframe>` : '<div class="none"><h2>لا يوجد مشروع مطلوب الآن</h2><p>إذا أضافت المعلمة مشروعًا لصفكِ فسيظهر هنا.</p></div>';
+  if (t === 1 && !$('t1').firstChild) openLab(); else if (t === 2 && !$('t2').firstChild) openProj();
+}
+// الطالبة اختارت اسمها مرة واحدة: المعمل والمشروع يفتحان على صفحتها
+const LABID = {1: 'pylab-g1', 2: 'pylab-g2t1', 3: 'pylab-g3'}, wait = '<div class="none">جارٍ فتح صفحتكِ…</div>';
+function frame(el, u, title) {
+  el.innerHTML = wait; const f = document.createElement('iframe'); f.title = title; f.allow = 'clipboard-write;fullscreen'; f.hidden = true; f.src = u; el.append(f);
+  return new Promise(ok => f.onload = () => ok({w: f.contentWindow, show: () => { el.querySelector('.none')?.remove(); f.hidden = false; }}));
+}
+async function openLab() {
+  const sid = ME.student, lab = LABID[WHO.grade], key = lab + '-v1', raw = localStorage[key]; let old = {}; try { old = JSON.parse(raw) || {}; } catch (e) {}
+  localStorage[key] = '{"user":null,"p":{}}';   // حتى لا يبدأ المعمل باسم طالبة سابقة على نفس الجهاز
+  const {w, show} = await frame($('t1'), LAB[WHO.grade], 'المعمل');
+  try {
+    if (w.eval('typeof LESSONS + typeof vTeach + typeof go') !== 'objectfunctionfunction') throw 0;   // ملف ناقص بسبب الاتصال
+    for (let i = 0; !(w.document.getElementById('lc')?.options.length > 1) && i < 20; i++) await new Promise(r => setTimeout(r, 200));
+    const d = (await rpc('api_lab_load', {p_lab: lab, p_student: sid})).data || {}, mine = old.user?.sid === sid ? old : {}, sum = w.eval('sumP');
+    const best = sum(d.p) >= sum(mine.p) ? d : mine, c = (await CLS).find(c => c.name === WHO.class) || {};
+    w.eval(`Object.assign(S, ${JSON.stringify({user: {cls: WHO.class, cid: c.id, sid, name: WHO.name}, p: best.p || {}, self: best.self || {}, cele: best.cele || {}})}); localStorage.setItem(STORE, JSON.stringify(S)); sync(true); go('map')`);
+  } catch (e) {   // لا نفتح المعمل باسم غيرها، ونعيد ما كان محفوظًا على الجهاز
+    if (raw == null) localStorage.removeItem(key); else localStorage[key] = raw;
+    $('t1').innerHTML = '<div class="none"><h2>تعذّر فتح المعمل</h2><p>تأكدي من الإنترنت ثم حاولي مرة أخرى.</p><button class="p">إعادة المحاولة</button></div>'; return $('t1').querySelector('button').onclick = openLab;
+  }
+  show();
+}
+async function openProj() {
+  const el = $('t2'), u = PROJ[WHO.grade], ss = sessionStorage;
+  if (!u) return el.innerHTML = '<div class="none"><h2>لا يوجد مشروع مطلوب الآن</h2><p>إذا أضافت المعلمة مشروعًا لصفكِ فسيظهر هنا.</p></div>';
+  if (ss.nbproj !== String(ME.student)) for (const k of ['code', 'sid', 'nbproj']) ss.removeItem(k);
+  const {w, show} = await frame(el, u, 'المشروع'), g = i => w.document.getElementById(i);
+  try {
+    for (let i = 0; g('boot') && i < 40; i++) await new Promise(r => setTimeout(r, 250));
+    const tv = w.tview; w.tview = async code => { await tv(code); if (ss.code) ss.nbproj = ME.student; };   // تبقى داخلة في صفحتها بعد التحديث
+    if (ss.code) w.go('team');
+    else {
+      const c = (await CLS).find(c => c.name === WHO.class); g('lc').value = g('rc').value = c.id;
+      await Promise.all([g('lc').onchange(), g('rc').onchange()]); g('ln').value = g('rn').value = ME.student;
+      if (g('rn').value) g('rn').onchange(); w.go('team');
+    }
+  } catch (e) {}
+  show(); if (!ss.code) g('tc')?.focus({preventScroll: true});
 }
 document.querySelectorAll('nav [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 
