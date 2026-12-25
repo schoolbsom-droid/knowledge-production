@@ -14,15 +14,27 @@
 .t .tt{background:#FBF3CF!important;font-weight:600}.w{white-space:normal}.gw{color:#7A3B00;font-size:15px;line-height:1.35;display:inline-block}
 #q{max-width:340px}dialog{border:0;border-radius:16px;padding:20px;width:min(640px,94vw);max-height:92vh;color:inherit}dialog::backdrop{background:rgba(46,32,51,.55)}
 #ph img{width:100%;border-radius:10px;border:1px solid #E7DAEC;margin-top:10px;display:block}
-@media print{header,.f,.np,#lk{display:none!important}body{background:#fff;font-size:13px}main{padding:0}section{border:0;padding:0}.tw{overflow:visible}.t th,.t td{padding:4px 6px}.t th,.t th.nm{background:#eee;color:#000}.t th small{color:#000}.nm button{text-decoration:none}tr{break-inside:avoid}}
+#nv{margin:0 0 14px}#nv button{font-size:18px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:6px 0 18px}.kp div{border:1px solid #D9CADF;border-radius:14px;padding:12px 16px}.kp b{display:block;font-size:30px;font-weight:600;line-height:1.3}.kp small{display:block}
+.ch{border:1px solid #D9CADF;border-radius:14px;padding:16px;margin-bottom:16px}.ch h3{font-size:18px;font-weight:600;margin:0}.ch>small{display:block;margin-bottom:10px}.ch details{margin-top:12px}.ch summary{cursor:pointer;color:#534057}
+.lg{display:flex;gap:18px;margin-bottom:8px}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px}
+.br{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;padding:6px 0;border-radius:8px}.br:hover,.br:focus-visible,.co:hover,.co:focus-visible{background:#F6F0F8;outline:none}.br:focus-visible,.co:focus-visible{outline:2px solid #534057}
+.ln{border-inline-start:1px solid #CFC2D4;padding-inline-end:44px}.ln p{margin:0 0 2px;display:flex;align-items:center;gap:8px;height:20px;font-size:15px}.ln p i{height:16px;border-radius:4px 0 0 4px;flex:none;min-width:2px}.ln p span{white-space:nowrap}
+.cs{display:flex;gap:6px;align-items:flex-end;border-bottom:1px solid #CFC2D4;height:210px}.co{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-radius:8px 8px 0 0}.co i{width:24px;border-radius:4px 4px 0 0;background:#7B4B94}.cx{display:flex;gap:6px}.cx span{flex:1;text-align:center;font-size:15px;line-height:1.35;padding-top:6px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#2E2033;color:#fff;border-radius:8px;padding:6px 12px;font-size:15px;white-space:pre-line;max-width:260px}
+.st{display:inline-block;border-radius:8px;padding:2px 9px;font-size:15px;line-height:1.4}.st.l{background:#FFDAD6;color:#410002}.st.h{background:#FFF3C4;color:#4A3B00}.st.k{background:#DCEFD2;color:#173A0B}
+@media print{header,.f,.np,#lk,#tip{display:none!important}body{background:#fff;font-size:13px}main{padding:0}section{border:0;padding:0}.tw{overflow:visible}.t th,.t td{padding:4px 6px}.t th,.t th.nm{background:#eee;color:#000}.t th small{color:#000}.nm button{text-decoration:none}tr{break-inside:avoid}}
 </style></head><body>
 <header><div class="wide"><h1>المهارات الرقمية</h1><p>الفصول والدرجات · صفحة المعلمة</p></div></header>
 <main class="wide">
 <section id="login" style="max-width:420px;margin:auto"><h2>أدخلي الرقم السري</h2><input id="p" type="password" inputmode="numeric" maxlength="12" dir="ltr" aria-label="الرقم السري"><div id="lm"></div><button class="p w" id="go">دخول</button></section>
+<div class="f" id="nv" hidden><button data-v="">الفصول</button><button data-v="an">التحليلات</button><button data-v="ab">الغائبات والمتأخرات</button></div>
 <section id="home" hidden><div class="top"><h2>الفصول</h2><button class="s" id="out">خروج</button></div>
 <input id="q" type="search" placeholder="ابحثي باسم الطالبة" aria-label="ابحثي باسم الطالبة" style="margin-bottom:14px"><div id="ls"></div></section>
 <section id="cls" hidden><div class="top"><h2 id="ct"></h2><span class="np"><button class="s" id="pr">طباعة</button> <button class="s" id="bk">كل الفصول</button></span></div>
 <div class="f" id="fp"></div><div class="f" id="ff"></div><div class="tw"><table class="t" id="tb"></table></div><p id="nt" style="margin:10px 0 0"></p></section>
+<section id="an" hidden><div class="top"><h2>التحليلات</h2><button class="s np" data-print>طباعة</button></div><div class="f" id="ag"></div><div class="f" id="ap"></div><div id="ac"></div></section>
+<section id="ab" hidden><div class="top"><h2>الغائبات والمتأخرات</h2><button class="s np" data-print>طباعة</button></div><div class="f" id="bg"></div><div id="bc"></div></section>
 <section id="lk" hidden><h2>صفحاتكِ الأخرى</h2><div class="f" style="margin:0"><a class="pick" style="border:1px solid;padding:6px 14px" href="homework-teacher.html">مذكرات الواجبات</a><a class="pick" style="border:1px solid;padding:6px 14px" href="video-teacher.html">مشروع الفيديو</a><a class="pick" style="border:1px solid;padding:6px 14px" href="store-teacher.html">مشروع المتجر</a></div></section>
 </main>
 <dialog id="dg" aria-labelledby="dn"><div class="top"><h2 id="dn" style="margin:0"></h2><button class="s" id="dx">إغلاق</button></div><div id="db"></div><div id="ph"></div></dialog>
@@ -34,16 +46,19 @@ const num = v => typeof v === 'number', r2 = x => Math.round(x * 100) / 100, N =
 const of = c => ST.filter(s => s.class === c), it = (s, t) => s.items.find(i => i.t === t) || {};
 const sum = (s, p) => r2(s.items.reduce((a, i) => a + (num(i[p]) ? i[p] : 0), 0)), miss = (s, p) => !s.items.length || s.items.some(i => i[p] == null), away = (s, p) => s.items.some(i => i[p] === 'غائبة');
 const avg = (l, p) => { const v = l.map(s => it(s, 'الاختبار التحريري')[p]).filter(num); return v.length ? N(Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10) : '-'; };
-const show = v => ['login', 'home', 'cls'].forEach(i => $(i).hidden = i !== v) || ($('lk').hidden = v === 'login');
-const lock = t => { tok(null); ST = []; $('ls').innerHTML = $('tb').innerHTML = ''; if ($('dg').open) $('dg').close(); show('login'); msg('lm', 'e', t); };
+const show = v => { ['login', 'home', 'cls', 'an', 'ab'].forEach(i => $(i).hidden = i !== v); $('lk').hidden = $('nv').hidden = v === 'login'; $('nv').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'an' || v === 'ab' ? v : ''))); };
+const lock = t => { tok(null); ST = []; $('ls').innerHTML = $('tb').innerHTML = $('ac').innerHTML = $('bc').innerHTML = ''; if ($('dg').open) $('dg').close(); show('login'); msg('lm', 'e', t); };
 async function load() {
-  try { [CL, ST] = await Promise.all([rpc('api_hw_classes'), rpc('api_t_grades', {p_token: tok()})]); } catch (e) { return lock(err(e)); }
+  try {
+    const a = {p_token: tok()}, r = await Promise.all([rpc('api_hw_classes'), rpc('api_t_grades', a), rpc('api_t_hw', a), rpc('api_t_code', a)]);
+    [CL, ST] = r; HW = new Set(r[2].filter(s => s.items.length).map(s => s.id)); CW = new Set(r[3].filter(s => s.items.some(i => i.ok)).map(s => s.id));
+  } catch (e) { return lock(err(e)); }
   route();
 }
 $('go').onclick = async () => { $('go').disabled = true; try { tok((await rpc('api_t_login', {p_pin: en($('p').value)})).token); $('p').value = ''; msg('lm'); await load(); } catch (e) { msg('lm', 'e', err(e)); } $('go').disabled = false; };
 $('p').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 $('out').onclick = () => { history.replaceState(null, '', location.pathname); lock(''); };
-function route() { if (!ST.length) return; const c = +location.hash.slice(2); if (CL.some(x => x.id === c)) { if (c !== C) F = 'all'; C = c; show('cls'); draw(); } else { C = 0; show('home'); home(); } scrollTo(0, 0); }
+function route() { if (!ST.length) return; const v = location.hash.replace('#p-', ''); if (v === 'an' || v === 'ab') { C = 0; show(v); v === 'an' ? analytics() : absent(); return scrollTo(0, 0); } const c = +location.hash.slice(2); if (CL.some(x => x.id === c)) { if (c !== C) F = 'all'; C = c; show('cls'); draw(); } else { C = 0; show('home'); home(); } scrollTo(0, 0); }
 onhashchange = route; $('bk').onclick = () => location.hash = '';
 const nrm = s => s.replace(/[\u064b-\u0652ـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
 function home() {
@@ -76,5 +91,63 @@ async function student(id) {
   $('ph').innerHTML = s.photos ? '<small>جارٍ تحميل صورة الاختبار العملي…</small>' : ''; $('dg').showModal(); $('dg').scrollTop = 0;
   if (s.photos) try { const a = await rpc('api_t_practical', {p_token: tok(), p_student: id}); if (open1 === id) $('ph').innerHTML = '<h2 style="margin:14px 0 0">عملها في الاختبار العملي</h2>' + a.map((u, k) => `<img src="${esc(u)}" alt="عمل الطالبة ${ar(k + 1)}">`).join(''); } catch (e) { if (open1 === id) msg('ph', 'e', err(e)); }
 }
+// ---------- التحليلات، والغائبات والمتأخرات ----------
+let AG = 0, AP = 'p2', BP = 'any', BI = 'any', HW = new Set(), CW = new Set();
+const HWK = 'الواجبات', PRJ = 'المشروع', PRC = 'الاختبار العملي', WR = 'الاختبار التحريري', COL = {p1: '#C98500', p2: '#7B4B94'}, PN = {p1: 'الفترة الأولى', p2: 'الفترة الثانية'}, GN = ['كل الصفوف', 'أول متوسط', 'ثاني متوسط', 'ثالث متوسط'];
+const cn = id => CL.find(c => c.id === id).name, inG = () => { const k = new Set(CL.filter(c => !AG || c.grade === GN[AG]).map(c => c.id)); return ST.filter(s => k.has(s.class)); };
+const wr = (s, p) => it(s, WR)[p], mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, one = x => x === null ? '-' : N(Math.round(x * 10) / 10);
+// حالة البند في الفترة الثانية: k مرصود، h سلّمت ولم يكتمل أو ينتظر الرصد، l متأخرة، '' مرتبط ببند آخر
+function state(s, t) {
+  const v = it(s, t).p2;
+  if (num(v)) return ['k', N(v)];
+  if (t === HWK) return v ? ['h', 'سلّمت ولم تكمل'] : HW.has(s.id) ? ['h', 'أرسلتها وتنتظر رصدكِ'] : ['l', 'متأخرة'];
+  if (t === PRC && CW.has(s.id)) return ['h', 'كتبت الكود وينتظر رصدكِ'];
+  return v ? ['', 'مرتبط بالواجبات'] : ['l', 'متأخرة'];
+}
+const pick = (id, a, v, k) => $(id).innerHTML = a.map(x => `<button class="s ${x[0] === v ? 'on' : ''}" aria-pressed="${x[0] === v}" data-${k}="${x[0]}">${x[1]}</button>`).join('');
+const table = (h, r) => `<div class="tw"><table class="t"><thead><tr>${h.map((x, i) => `<th${i === 0 ? ' class="nm"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${x.map((y, i) => `<td${i === 0 ? ' class="nm"' : ''}>${y}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${h.length}">لا توجد طالبات هنا.</td></tr>`}</tbody></table></div>`;
+const chart = (t, sub, body, h, r) => `<div class="ch"><h3>${t}</h3><small>${sub}</small>${body}<details class="np"><summary>عرض الأرقام في جدول</summary>${table(h, r)}</details></div>`;
+const who = s => `<button data-s="${s.id}">${esc(s.name)}</button>`;
+const BINS = [['أقل من ١٥', 0, 15], ['١٥ إلى أقل من ٢٠', 15, 20], ['٢٠ إلى أقل من ٢٥', 20, 25], ['٢٥ إلى أقل من ٣٠', 25, 30], ['٣٠ كاملة', 30, 99]];
+function analytics() {
+  const l = inG(), p = AP, sc = l.map(s => wr(s, p)).filter(num), abs = l.filter(s => wr(s, p) === 'غائبة').length;
+  pick('ag', GN.map((x, i) => [i, x]), AG, 'g'); pick('ap', Object.entries(PN), AP, 'p');
+  const both = l.filter(s => num(wr(s, 'p1')) && num(wr(s, 'p2'))), d = s => r2(wr(s, 'p2') - wr(s, 'p1')), up = both.filter(s => d(s) > 0).length, dn = both.filter(s => d(s) < 0).length;
+  const cl = CL.filter(c => !AG || c.grade === GN[AG]).map(c => ({n: c.name, ...Object.fromEntries(['p1', 'p2'].map(q => [q, mean(of(c.id).map(s => wr(s, q)).filter(num))]))}));
+  const bn = BINS.map(b => [b[0], sc.filter(v => v >= b[1] && v < b[2]).length]), mx = Math.max(1, ...bn.map(b => b[1]));
+  const dn2 = [HWK, PRJ, PRC, WR].map(t => { const n = l.filter(s => t === WR ? num(wr(s, 'p2')) : state(s, t)[0] === 'k').length; return [t, n, l.length ? Math.round(n / l.length * 100) : 0]; });
+  const need = l.filter(s => num(wr(s, 'p2')) && (wr(s, 'p2') < 15 || num(wr(s, 'p1')) && d(s) <= -8)).sort((a, b) => wr(a, 'p2') - wr(b, 'p2'));
+  $('ac').innerHTML = `<div class="kp"><div><small>متوسط التحريري</small><b>${one(mean(sc))}</b><small>من ٣٠، ${PN[p]}</small></div><div><small>حضور التحريري</small><b>${l.length ? ar(Math.round(sc.length / l.length * 100)) : 0}٪</b><small>${ar(sc.length)} من ${ar(l.length)} طالبة</small></div><div><small>غائبات عن التحريري</small><b>${ar(abs)}</b><small>${PN[p]}</small></div><div><small>بين الفترتين</small><b>${ar(up)} تحسّنت</b><small>${ar(dn)} انخفضت، و${ar(both.length - up - dn)} ثابتة</small></div></div>`
+    + chart('متوسط الاختبار التحريري لكل فصل', 'من ٣٠ درجة، بدون الغائبات', `<div class="lg">${['p1', 'p2'].map(q => `<span><i style="background:${COL[q]}"></i>${PN[q]}</span>`).join('')}</div>` + cl.map(c => `<div class="br" tabindex="0" data-tip="${esc(c.n)}\nالأولى: ${one(c.p1)} من ٣٠\nالثانية: ${one(c.p2)} من ٣٠"><span>${esc(c.n)}</span><div class="ln">${['p1', 'p2'].map(q => `<p><i style="width:${(c[q] || 0) / .3}%;background:${COL[q]}"></i><span>${one(c[q])}</span></p>`).join('')}</div></div>`).join(''), ['الفصل', PN.p1, PN.p2], cl.map(c => [esc(c.n), one(c.p1), one(c.p2)]))
+    + chart('توزيع درجات التحريري', `عدد الطالبات في كل فئة من الدرجات، ${PN[p]}`, `<div class="cs">${bn.map(b => `<div class="co" tabindex="0" data-tip="${b[0]}\n${ar(b[1])} طالبة"><span>${ar(b[1])}</span><i style="height:${b[1] / mx * 80}%;background:${COL[p]}"></i></div>`).join('')}</div><div class="cx">${bn.map(b => `<span>${b[0]}</span>`).join('')}</div>`, ['الفئة', 'عدد الطالبات'], bn.map(b => [b[0], ar(b[1])]))
+    + chart('الدرجات المرصودة في الفترة الثانية', 'نسبة الطالبات اللاتي رُصدت لهن درجة في كل بند', dn2.map(x => `<div class="br" tabindex="0" data-tip="${x[0]}\n${ar(x[1])} من ${ar(l.length)} طالبة"><span>${x[0]}</span><div class="ln"><p><i style="width:${x[2]}%;background:${COL.p2}"></i><span>${ar(x[2])}٪</span></p></div></div>`).join(''), ['البند', 'رُصدت', 'من'], dn2.map(x => [x[0], ar(x[1]), ar(l.length)]))
+    + `<div class="ch"><h3>طالبات يحتجن متابعة: ${ar(need.length)}</h3><small>درجة التحريري الثاني أقل من ١٥، أو انخفضت ٨ درجات فأكثر عن الفترة الأولى</small>${table(['الطالبة', 'الفصل', 'الأولى', 'الثانية', 'الفرق'], need.map(s => [who(s), esc(cn(s.class)), cell(wr(s, 'p1')), cell(wr(s, 'p2')), num(wr(s, 'p1')) ? (d(s) < 0 ? 'أقل بـ ' + N(-d(s)) : d(s) ? 'أعلى بـ ' + N(d(s)) : 'ثابتة') : '-']))}</div>`;
+}
+let AWAY = [], LATE = [];
+function absent() {
+  pick('bg', GN.map((x, i) => [i, x]), AG, 'g');
+  const l = inG(), aw = (s, p) => wr(s, p) === 'غائبة', T = [HWK, PRJ, PRC], late = s => T.filter(t => state(s, t)[0] === 'l');
+  const a = {any: s => aw(s, 'p1') || aw(s, 'p2'), p1: s => aw(s, 'p1'), p2: s => aw(s, 'p2'), two: s => aw(s, 'p1') && aw(s, 'p2')};
+  const b = {any: s => late(s).length, ...Object.fromEntries(T.map(t => [t, s => late(s).includes(t)])), wait: s => T.some(t => /رصدكِ/.test(state(s, t)[1]))};
+  AWAY = l.filter(a[BP]); LATE = l.filter(b[BI]).sort((x, y) => late(y).length - late(x).length);
+  const n = f => ` (${ar(l.filter(f).length)})`, c = v => v === 'غائبة' ? '<span class="st l">غائبة</span>' : cell(v);
+  $('bc').innerHTML = `<div class="ch"><div class="top"><h3>الغائبات عن الاختبار التحريري</h3><button class="s np" data-copy="away">نسخ الأسماء</button></div><div class="f" id="b1" style="margin-top:10px"></div>${table(['الطالبة', 'الفصل', PN.p1, PN.p2], AWAY.map(s => [who(s), esc(cn(s.class)), c(wr(s, 'p1')), c(wr(s, 'p2'))]))}</div>
+  <div class="ch"><div class="top"><h3>المتأخرات في الفترة الثانية</h3><button class="s np" data-copy="late">نسخ الأسماء والنواقص</button></div><small>المتأخرة: لم تُرصد لها درجة في البند، ولم يصل منها عمل في الموقع</small><div class="f" id="b2"></div>${table(['الطالبة', 'الفصل', ...T, 'عدد النواقص'], LATE.map(s => [who(s), esc(cn(s.class)), ...T.map(t => { const x = state(s, t); return x[0] ? `<span class="st ${x[0]}">${x[1]}</span>` : `<small>${x[1]}</small>`; }), N(late(s).length)]))}</div><div id="bm"></div>`;
+  pick('b1', [['any', 'كل الغائبات' + n(a.any)], ['p1', PN.p1 + n(a.p1)], ['p2', PN.p2 + n(a.p2)], ['two', 'الفترتان معًا' + n(a.two)]], BP, 'b1');
+  pick('b2', [['any', 'كل المتأخرات' + n(b.any)], ...T.map(t => [t, t + n(b[t])]), ['wait', 'تنتظر رصدكِ' + n(b.wait)]], BI, 'b2');
+}
+const names = k => CL.map(c => { const l = (k === 'away' ? AWAY : LATE).filter(s => s.class === c.id); return l.length ? c.name + '\n' + l.map(s => '- ' + s.name + ': ' + (k === 'away' ? ['p1', 'p2'].filter(p => wr(s, p) === 'غائبة').map(p => PN[p]) : [HWK, PRJ, PRC].filter(t => state(s, t)[0] !== 'k' && state(s, t)[0]).map(t => t + (state(s, t)[0] === 'h' ? ` (${state(s, t)[1]})` : ''))).join('، ')).join('\n') : ''; }).filter(Boolean).join('\n\n');
+for (const i of ['an', 'ab']) $(i).onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if ('print' in d) return print(); if (d.s) return student(+d.s);
+  if (d.copy) { const t = names(d.copy); try { await navigator.clipboard.writeText(t); msg('bm', 'o', 'نُسخت الأسماء ✓'); } catch (x) { prompt('انسخي الأسماء:', t); } return; }
+  if (d.g) AG = +d.g; if (d.p) AP = d.p; if (d.b1) BP = d.b1; if (d.b2) BI = d.b2; i === 'an' ? analytics() : absent();
+};
+$('nv').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) location.hash = v && 'p-' + v; };
+const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
+const tipAt = (t, x, y) => { tip.hidden = !t; if (!t) return; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + 'px'; };
+document.addEventListener('pointermove', e => tipAt(e.target.closest?.('[data-tip]'), e.clientX, e.clientY));
+document.addEventListener('focusin', e => { const t = e.target.closest('[data-tip]'), r = t && t.getBoundingClientRect(); tipAt(t, r ? r.left + r.width / 2 : 0, r ? r.top : 0); });
+document.addEventListener('scroll', () => tipAt(null), true);
 if (tok()) load();
 </script></body></html>
