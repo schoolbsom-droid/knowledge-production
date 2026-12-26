@@ -552,12 +552,12 @@ async function tview(code) {
   const head = `<div class="hd" style="margin-top:18px">${logo(t.store_name || t.name, 0)}<div><b>${esc(t.name)}</b><small>${esc(t.class)}${t.store_name ? ' · ' + esc(t.store_name) : ''}</small></div></div>${mini(t.store_url)}`;
   const peer = t.peer_count ? `<div class="peer"><span>تقييم الزميلات (منفصل عن الدرجة)</span><span class="stars">${stars(Math.round(t.peer_avg), 5)} ${ar(t.peer_avg)} من ${ar(t.peer_count)} ${t.peer_count > 2 && t.peer_count < 11 ? 'تقييمات' : 'تقييم'}</span></div>` : '';
   if (!t.published) {
-    $('tbody').innerHTML = head + `
+    $('tbody').innerHTML = head + (t.teacher_note ? `<div class="note"><b>ملاحظة المعلمة</b>${esc(t.teacher_note)}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="btn sm" href="#ts" onclick="event.preventDefault();document.getElementById('ts').scrollIntoView({behavior:'smooth',block:'center'})">تعديل الفيديو</a><a class="btn sm" href="pylab2t1/" target="_blank" rel="noopener">المعمل أونلاين ↗</a></div></div>` : '') + `
       <label class="f">عنوان الفيديو</label><input class="in" id="ts" maxlength="60" value="${esc(t.store_name)}">
       ${vbox('tv', t.submitted_at ? 'استبدال الفيديو' : '')}
       <div id="tm"></div><button class="btn" id="tsave">⬆ حفظ ورفع الفيديو</button>
       ${t.submitted_at ? `<div class="msg o">سُلِّم الفيديو ✓ — ${dayName(t.submitted_at)} ${hijri(t.submitted_at)}</div>` : ''}
-      ${t.teacher_note ? `<div class="note"><b>ملاحظة المعلمة</b>${esc(t.teacher_note)}</div>` : '<div class="note"><b>النتيجة</b>لم تُنشر بعد. ستظهر هنا بعد أن تقيّم المعلمة فيديوكِ.</div>'}${peer}<div id="mycm"></div>`; mycm(code);
+      ${t.teacher_note ? '' : '<div class="note"><b>النتيجة</b>لم تُنشر بعد. ستظهر هنا بعد أن تقيّم المعلمة فيديوكِ.</div>'}${peer}<div id="mycm"></div>`; mycm(code);
     $('tsave').onclick = async () => {
       const f = $('tv').files[0], title = $('ts').value.trim();
       if (!title) return msg($('tm'), 'e', 'اكتبي عنوان الفيديو.');
