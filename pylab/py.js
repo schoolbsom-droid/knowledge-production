@@ -196,7 +196,7 @@ sys.path.insert(0, '/labmods')
 time.sleep = lambda s=0: None
 def _lab_input(p=''):
     v = js.window.prompt(str(p) or 'أدخلي قيمة:')
-    if v is None: raise _Limit('توقف البرنامج: ألغيتِ الإدخال')
+    if not isinstance(v, str): raise _Limit('توقف البرنامج: ألغيتِ الإدخال')
     v = str(v)
     js.window.PYECHO(str(p), v)
     return v
