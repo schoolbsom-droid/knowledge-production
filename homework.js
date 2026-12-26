@@ -50,10 +50,27 @@ const put = (url, blob, show) => new Promise((ok, no) => {
   x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no('لم يكتمل الرفع، حاولي مرة أخرى.');
   x.onerror = () => no('انقطع الرفع، تأكدي من الإنترنت وحاولي مرة أخرى.'); x.send(blob);
 });
-// جدول «درجاتي» من api_my_grades: كل بند {t: العنوان، of: من، p1، p2} والقيمة رقم أو نص أو null
-const gradesHtml = r => {
+// «درجاتي» من api_my_grades: كل بند {t: العنوان، of: من، p1، p2} والقيمة رقم أو نص أو null
+// tests.p1/p2: e إلكتروني، w ورقي، q أسئلة الورقي، b الأفضل، i اختبار التحسين، g المكافأة، h التفصيل موقوف حتى تعتمده المعلمة
+const gradesHtml = (r, who) => {
   if (!r.items.length) return '<p>لا توجد درجات مرصودة باسمكِ، أخبري المعلمة.</p>';
-  const cell = v => typeof v === 'number' ? `<b>${v ? ar(v) : 'صفر'}</b>` : `<span class="gw">${esc(v || 'لم تُرصد بعد')}</span>`;
-  const sum = k => { const n = Math.round(r.items.reduce((s, i) => s + (typeof i[k] === 'number' ? i[k] : 0), 0) * 100) / 100; return cell(n) + (r.items.some(i => i[k] == null) ? '<br><span class="gw">لم يكتمل</span>' : ''); };
-  return `<table class="gt"><thead><tr><th>البند</th><th>الدرجة<br>من</th><th>الفترة<br>الأولى</th><th>الفترة<br>الثانية</th></tr></thead><tbody>${r.items.map(i => `<tr><td>${esc(i.t)}</td><td>${ar(i.of)}</td><td>${cell(i.p1)}</td><td>${cell(i.p2)}</td></tr>`).join('')}</tbody><tfoot><tr><td>المجموع</td><td>${ar(r.items.reduce((s, i) => s + i.of, 0))}</td><td>${sum('p1')}</td><td>${sum('p2')}</td></tr></tfoot></table>${r.items.filter(i => i.n).map(i => `<div class="tn"><b>${esc(i.t)}${typeof i.p2 === 'number' ? ` · الفترة الثانية: ${ar(i.p2)} من ${ar(i.of)}` : ''}</b><span>ملاحظة المعلمة</span><p>${esc(i.n)}</p></div>`).join('')}<small>آخر تحديث للدرجات: ${hijri(r.at)}</small>`;
+  const num = v => typeof v === 'number', r2 = x => Math.round(x * 100) / 100, N = v => v ? ar(r2(v)) : 'صفر', note = t => `<span class="gw">${t}</span>`;
+  const sum = p => r2(r.items.reduce((s, i) => s + (num(i[p]) ? i[p] : 0), 0)), miss = p => r.items.filter(i => i[p] == null);
+  const temp = (i, p) => who.grade === 2 && p === 'p2' && i.t === 'المشروع' && num(i.p2);   // مشروع ثاني متوسط: درجة مبدئية
+  const cell = (i, p) => num(i[p]) ? N(i[p]) + (temp(i, p) ? '<br>' + note('مبدئية') : '') : note(esc(i[p] || 'لم تُرصد'));
+  const tbl = (h, rows) => `<div class="gx"><table class="gt"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr>${x.map(y => `<td>${y}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const period = p => {
+    const t = (r.tests || {})[p] || {}, q = t.q || [], both = num(t.e) && num(t.w), rec = (r.items.find(i => i.t === 'الاختبار التحريري') || {})[p];
+    const row = (n, v, d) => [n + (both && v === t.b ? '<br>' + note('الأفضل') : ''), ...q.map(x => d ? `${num(x[0]) ? N(x[0]) : '-'} <span class="of">من ${ar(x[1])}</span>` : '-'), N(v)];
+    const rows = [...(num(t.e) ? [row('الإلكتروني', t.e)] : []), ...(num(t.w) ? [row('الورقي', t.w, 1)] : [])];
+    return `<div class="gp ${p}"><h3>${p === 'p1' ? 'الفترة الأولى' : 'الفترة الثانية'}</h3><h4>الاختبار التحريري</h4>`
+      + (rows.length ? tbl(['الاختبار', ...q.map((x, i) => 'س' + ar(i + 1)), 'الدرجة (٣٠)'], rows) : `<p>${t.h ? 'تفصيل الأسئلة قيد المراجعة عند المعلمة. درجتكِ المرصودة في جدول درجات الفترة.' : num(t.i) ? 'لم تدخلي الاختبار الأساسي، ودرجتكِ من اختبار التحسين.' : num(rec) ? 'درجتكِ مرصودة في جدول درجات الفترة.' : 'لا يوجد لكِ اختبار في هذه الفترة.'}</p>`)
+      + (num(t.i) ? '<h4>التحسين</h4>' + tbl(['قبل', 'اختبار التحسين (٣٠)', 'المكافأة', 'بعد'], [[num(t.b) ? N(t.b) : '-', N(t.i), num(t.g) ? N(t.g) : '-', N(num(t.b) ? Math.min(30, t.b + (t.g || 0)) : t.i)]]) : '')
+      + '<h4>درجات الفترة</h4>' + tbl([...r.items.map(i => `${esc(i.t.replace('الاختبار ', ''))} (${ar(i.of)})`), `المجموع (${ar(r.items.reduce((s, i) => s + i.of, 0))})`], [[...r.items.map(i => cell(i, p)), N(sum(p)) + (miss(p).length ? '<br>' + note('ناقص') : '')]]) + '</div>';
+  };
+  const wait = [...new Set([...miss('p1'), ...miss('p2')].map(i => i.t))], tmp = r.items.some(i => temp(i, 'p2'));
+  const left = [wait.length ? 'رصد ' + wait.join(' و') : '', tmp ? 'اعتماد درجة المشروع' : ''].filter(Boolean).join(' و');
+  return `<div class="gn">${esc(who.name)}<small>${esc(who.class)} · المهارات الرقمية</small></div>` + period('p1') + period('p2')
+    + `<div class="gp fin"><h3>النهائي</h3>${tbl(['الفترة الأولى', 'الفترة الثانية', 'متوسط الفترتين (١٠٠)'], [[N(sum('p1')), N(sum('p2')), N((sum('p1') + sum('p2')) / 2) + (left ? '<br>' + note('غير مكتمل') : '')]])}${left ? `<p>يكتمل النهائي بعد ${left}.</p>` : ''}</div>`
+    + r.items.filter(i => i.n).map(i => `<div class="tn"><b>${esc(i.t)}${num(i.p2) ? ` · الفترة الثانية: ${ar(i.p2)} من ${ar(i.of)}` : ''}</b><span>ملاحظة المعلمة</span><p>${esc(i.n)}</p></div>`).join('') + `<small>آخر تحديث للدرجات: ${hijri(r.at)}</small>`;
 };

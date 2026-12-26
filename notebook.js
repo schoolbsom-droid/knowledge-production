@@ -59,7 +59,7 @@ function tab(t) {
 const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 $('hm').onclick = () => tab(0); goto();
 const myGrades = () => rpc('api_my_grades', {p_student: ME.student, p_pin: PIN});
-function grades() { if (!$('gr').firstChild) $('gr').innerHTML = '<small>جارٍ التحميل…</small>'; myGrades().then(g => $('gr').innerHTML = gradesHtml(g), e => msg('gr', 'e', err(e))); }
+function grades() { if (!$('gr').firstChild) $('gr').innerHTML = '<small>جارٍ التحميل…</small>'; myGrades().then(g => $('gr').innerHTML = gradesHtml(g, WHO), e => msg('gr', 'e', err(e))); }
 async function practical(t) {
   const el = $('t' + t); el.innerHTML = '<div class="none">جارٍ التحميل…</div>';
   try {
