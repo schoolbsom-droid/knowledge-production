@@ -309,7 +309,7 @@ footer{text-align:center;color:var(--on-sv);font-size:12px;padding:20px}
 
 <!-- ═════ لوحة المتاجر ═════ -->
 <section class="pg" id="board">
-  <div class="sub" style="text-align:center">زوري متاجر زميلاتكِ وقيّميها بعد الدخول من «صفحة فريقنا» · لا يمكن تقييم فريقكِ · تقييم واحد لكل متجر · التعليقات تظهر بعد مراجعة المعلمة</div>
+  <div class="sub" style="text-align:center">زوري متاجر زميلاتكِ، واضغطي النجوم واكتبي رأيكِ هنا مباشرة · تقييم واحد لكل متجر · يظهر التقييم بعد مراجعة المعلمة</div>
   <div class="filt" id="bf"></div>
   <div class="cards" id="bc"></div>
 </section>
@@ -737,6 +737,10 @@ async function newForm(code, t) {
 
 // ---------- لوحة المتاجر ----------
 let BT = null, bfil = 0, RATED = null;
+// التقييم المباشر بلا دخول: معرّف عشوائي للجهاز + المتاجر التي قيّمها
+const uuid = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const GR = (() => { try { const g = JSON.parse(localStorage.getItem('store-rate')); if (g && g.id && Array.isArray(g.list)) return g; } catch (e) {} return {id: uuid(), list: []}; })();
+const grSave = () => { try { localStorage.setItem('store-rate', JSON.stringify(GR)); } catch (e) {} };
 async function board() {
   if (!BT) {
     $('bc').innerHTML = '<div class="empty">جارٍ التحميل…</div>';
@@ -753,7 +757,7 @@ async function board() {
   $('bc').innerHTML = list.length ? list.map((t, i) => {
     const g = t.grade == null ? null : +t.grade, [ln, lc] = level(g), pct = g == null ? 0 : g / P.max_grade * 100;
     const rk = t.rank ? `<span class="rank ${t.rank == 1 ? 'g' : t.rank == 2 ? 's' : ''}">${ar(t.rank)}</span>` : '';
-    const mine = RATED && RATED.id === t.id, done = RATED && RATED.list.includes(t.id);
+    const mine = RATED && RATED.id === t.id, done = GR.list.includes(t.id) || (RATED && RATED.list.includes(t.id));
     return `<div class="sc">${rk}${g == null ? '' : `<div class="ring" style="background:conic-gradient(var(--primary) ${pct}%,var(--sc-top) 0)"><span>${ar(g)}<small>/${ar(P.max_grade)}</small></span></div>`}
       <div class="hd">${logo(t.store_name || t.name, i, t.id)}<div><b>${esc(t.store_name || t.name)}</b><small>${esc(t.name)} · ${esc(t.class)}</small></div></div>
       ${cover(t.id)}
@@ -762,27 +766,27 @@ async function board() {
       ${(t.comments || []).map(c => `<div class="cm">«${esc(c)}»</div>`).join(' ')}
       <a class="visit" href="${esc(t.store_url)}" target="_blank" rel="noopener">زيارة المتجر ↗</a>
       ${mine ? '<div class="rate" style="color:var(--on-sv)">هذا متجر فريقكِ</div>'
-        : done ? '<div class="rate" style="color:var(--ok)">✓ قيّمتنّ هذا المتجر</div>'
-        : !RATED ? '<div class="rate">لتقييم هذا المتجر والتعليق عليه ادخلي <a href="#" onclick="go(&quot;team&quot;);return false" style="color:var(--primary)">«صفحة فريقنا»</a> أولًا</div>'
-        : `<div class="rate" data-t="${t.id}">قيّمي هذا المتجر:<div class="big-stars">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}">★</button>`).join('')}</div>
-            <input class="in rm" maxlength="500" placeholder="تعليق (اختياري)"><small style="display:block;color:var(--on-sv);margin:4px 0">التقييم والتعليق يظهران بعد مراجعة المعلمة</small><div class="rmsg"></div><button class="btn sm rgo" style="margin-top:6px">إرسال</button></div>`}
+        : done ? '<div class="rate" style="color:var(--ok)">✓ وصل تقييمكِ لهذا المتجر</div>'
+        : `<div class="rate" data-t="${t.id}">قيّمي هذا المتجر:<div class="big-stars">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" aria-label="${ar(n)} من ٥">★</button>`).join('')}</div>
+            <textarea class="in rm" rows="2" maxlength="500" placeholder="اكتبي رأيكِ (اختياري)" aria-label="رأيكِ في المتجر"></textarea><small style="display:block;color:var(--on-sv);margin:4px 0">التقييم والتعليق يظهران بعد مراجعة المعلمة</small><div class="rmsg"></div><button class="btn sm rgo" style="margin-top:6px">إرسال</button></div>`}
     </div>`;
   }).join('') : '<div class="empty">لا توجد متاجر بعد</div>';
 }
 $('bc').onclick = async e => {
   const box = e.target.closest('.rate[data-t]'); if (!box) return;
   const s = e.target.closest('[data-n]');
-  if (s) { box.dataset.s = s.dataset.n; box.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n <= +s.dataset.n)); return; }
+  if (s) { box.dataset.s = s.dataset.n; box.querySelector('.rmsg').innerHTML = ''; box.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n <= +s.dataset.n)); return; }
   if (!e.target.classList.contains('rgo')) return;
-  const code = ss.get('code'), out = box.querySelector('.rmsg');
+  const out = box.querySelector('.rmsg'), id = +box.dataset.t;
   if (!box.dataset.s) return msg(out, 'e', 'اختاري عدد النجوم.');
-  if (!code) return msg(out, 'e', 'ادخلي «صفحة فريقنا» أولًا.');
-  e.target.disabled = true;
-  const r = await rpc('api_peer_rate', {p_slug: SLUG, p_code: code, p_target: +box.dataset.t, p_stars: +box.dataset.s, p_comment: box.querySelector('.rm').value.trim()});
+  const a = {p_slug: SLUG, p_target: id, p_stars: +box.dataset.s, p_comment: box.querySelector('.rm').value.trim()};
+  e.target.disabled = true; grSave();
+  const r = RATED ? await rpc('api_peer_rate', {...a, p_code: ss.get('code')}) : await rpc('api_rate_open', {...a, p_guest: GR.id});
   e.target.disabled = false;
-  if (r.error) return msg(out, 'e', esc(r.error));
-  BT = null; await board();
-  alert('تم إرسال تقييمكِ ✓ يظهر بعد مراجعة المعلمة.');
+  if (r.error && !r.done) return msg(out, 'e', esc(r.error));
+  GR.list.push(id); grSave();
+  box.removeAttribute('data-t'); box.style.color = 'var(--ok)';
+  box.textContent = r.done ? '✓ قيّمتِ هذا المتجر من قبل' : '✓ شكرًا لكِ، وصل تقييمكِ، ويظهر بعد مراجعة المعلمة';
 };
 
 // ---------- صفحة المعلمة ----------
