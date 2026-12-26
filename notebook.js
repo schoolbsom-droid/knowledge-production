@@ -310,5 +310,9 @@ $('send').onclick = () => job(async () => {
   for (const i of old) await drive({a: 'del', ...ME, id: i.id}).catch(() => {});   // تبقى آخر نسخة فقط
   msg('nm', 'o', 'وصلت مذكرتكِ للمعلمة ✓ يمكنكِ إكمال الحل وإرسالها مرة أخرى، وتحلّ النسخة الجديدة محل السابقة.');
 });
+try {   // قادمة من صفحة المعلمة «الفصول والدرجات»: تُستعمل مرة واحدة وخلال دقيقة
+  const g = JSON.parse(localStorage.getItem('goto')); localStorage.removeItem('goto');
+  if (g && Date.now() - g.t < 60000) sessionStorage.me = JSON.stringify({student: g.student, pin: g.pin});
+} catch (e) {}
 try { const m = JSON.parse(sessionStorage.me); enter(m.student, m.pin).catch(() => sessionStorage.removeItem('me')); } catch (e) {}
 $('p').focus();

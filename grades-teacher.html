@@ -16,6 +16,7 @@ body{background:var(--bg)}header{background:var(--d)}header p{color:#fff}section
 .t tr:last-child td{border-bottom:0}.t .nm{text-align:start;position:sticky;right:0;background:#fff;min-width:150px}.t th.nm{background:var(--d)}
 .t tbody tr:hover td{background:var(--sf)}.nm button{border:0;background:none;padding:4px 0;text-align:start;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--ln)}
 .t .tt{background:var(--hi)!important;font-weight:600}.w{white-space:normal}.gw{color:#6F3F8C;font-size:15px;line-height:1.35;display:inline-block}
+.d4{display:inline-block;padding:3px 12px;border:1px solid var(--b);border-radius:8px;color:var(--b);font-weight:600;letter-spacing:1px;text-decoration:none;direction:ltr}.d4:hover,.d4:focus-visible{background:var(--b);color:#fff}
 #q{max-width:340px}dialog{border:0;border-radius:16px;padding:20px;width:min(780px,96vw);max-height:92vh;color:inherit}dialog::backdrop{background:rgba(46,32,51,.55)}
 #ph img{width:100%;border-radius:10px;border:1px solid var(--ln);margin-top:10px;display:block}
 #nv{margin:0 0 14px}#nv button{font-size:18px}
@@ -68,12 +69,15 @@ onhashchange = route; $('bk').onclick = () => location.hash = '';
 const nrm = s => s.replace(/[\u064b-\u0652ـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
 function home() {
   const q = nrm($('q').value);
-  if (q) { const l = ST.filter(s => nrm(s.name).includes(q)); return $('ls').innerHTML = l.map(s => `<div class="it"><span><b>${esc(s.name)}</b> <small>${esc(CL.find(c => c.id === s.class).name)}</small></span><button class="s p" data-s="${s.id}">الدرجات</button></div>`).join('') || '<small>لا توجد طالبة بهذا الاسم.</small>'; }
+  if (q) { const l = ST.filter(s => nrm(s.name).includes(q)); return $('ls').innerHTML = l.map(s => `<div class="it"><span><b>${esc(s.name)}</b> <small>${esc(CL.find(c => c.id === s.class).name)}</small></span>${dg4(s)}<button class="s p" data-s="${s.id}">الدرجات</button></div>`).join('') || '<small>لا توجد طالبة بهذا الاسم.</small>'; }
   $('ls').innerHTML = [...new Set(CL.map(c => c.grade))].map(g => `<h2>${esc(g)}</h2><div class="cg">` + CL.filter(c => c.grade === g).map(c => { const l = of(c.id), m = l.filter(s => miss(s, 'p2')).length;
     return `<button class="cc" data-c="${c.id}"><b>${esc(c.name)}</b><span>عدد الطالبات <strong>${ar(l.length)}</strong></span><span>متوسط تحريري الأولى <strong>${avg(l, 'p1')} من ٣٠</strong></span><span>متوسط تحريري الثانية <strong>${avg(l, 'p2')} من ٣٠</strong></span><span>درجات الثانية ناقصة <strong>${m ? ar(m) : 'لا يوجد'}</strong></span></button>`; }).join('') + '</div>').join('');
 }
 $('q').oninput = home;
 $('ls').onclick = e => { const c = e.target.closest('[data-c]'), s = e.target.closest('[data-s]'); if (c) location.hash = 'c' + c.dataset.c; if (s) student(+s.dataset.s); };
+// آخر ٤ أرقام من السجل: الضغط عليها يفتح صفحة الطالبة في تبويب جديد (الأرقام لا تُكتب في الرابط)
+const dg4 = s => /^\d{4}$/.test(s.p || '') ? `<a class="d4" href="notebook.html" target="_blank" rel="noopener" data-go="${s.id}" title="فتح صفحة ${esc(s.name)}">${s.p.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])}</a>` : '-';
+document.addEventListener('click', e => { const a = e.target.closest('[data-go]'), s = a && ST.find(x => x.id === +a.dataset.go); if (!s) return; try { localStorage.setItem('goto', JSON.stringify({student: s.id, pin: s.p, t: Date.now()})); } catch (x) {} });
 const cell = v => num(v) ? N(v) : `<span class="gw">${esc(v || 'لم تُرصد')}</span>`;
 function draw() {
   const all = of(C), fl = {all: () => true, miss: s => miss(s, P), away: s => away(s, P)}, l = all.filter(fl[F]);
@@ -81,10 +85,10 @@ function draw() {
   $('fp').innerHTML = [['p1', 'الفترة الأولى'], ['p2', 'الفترة الثانية']].map(x => `<button class="${x[0] === P ? 'on' : ''}" aria-pressed="${x[0] === P}" data-p="${x[0]}">${x[1]}</button>`).join('');
   $('ff').innerHTML = [['all', 'الكل'], ['miss', 'درجاتهن ناقصة'], ['away', 'غائبات عن التحريري']].map(x => `<button class="s ${x[0] === F ? 'on' : ''}" aria-pressed="${x[0] === F}" data-f="${x[0]}">${x[1]} (${ar(all.filter(fl[x[0]]).length)})</button>`).join('');
   const H = (all.find(s => s.items.length) || {items: []}).items;
-  $('tb').innerHTML = `<thead><tr><th>م</th><th class="nm">الطالبة</th>${H.map(i => `<th>${esc(i.t)}<small>من ${ar(i.of)}</small></th>`).join('')}<th>المجموع<small>من ${ar(H.reduce((a, i) => a + i.of, 0))}</small></th></tr></thead><tbody>`
-    + (l.map((s, k) => `<tr><td>${ar(k + 1)}</td><td class="nm"><button data-s="${s.id}">${esc(s.name)}</button></td>${H.map(h => `<td>${cell(it(s, h.t)[P])}</td>`).join('')}<td class="tt">${N(sum(s, P))}${miss(s, P) ? '<br><span class="gw">لم يكتمل</span>' : ''}</td></tr>`).join('') || `<tr><td colspan="${H.length + 3}">لا توجد طالبات هنا.</td></tr>`) + '</tbody>';
+  $('tb').innerHTML = `<thead><tr><th>م</th><th class="nm">الطالبة</th><th class="np">آخر ٤ أرقام<small>تفتح صفحتها</small></th>${H.map(i => `<th>${esc(i.t)}<small>من ${ar(i.of)}</small></th>`).join('')}<th>المجموع<small>من ${ar(H.reduce((a, i) => a + i.of, 0))}</small></th></tr></thead><tbody>`
+    + (l.map((s, k) => `<tr><td>${ar(k + 1)}</td><td class="nm"><button data-s="${s.id}">${esc(s.name)}</button></td><td class="np">${dg4(s)}</td>${H.map(h => `<td>${cell(it(s, h.t)[P])}</td>`).join('')}<td class="tt">${N(sum(s, P))}${miss(s, P) ? '<br><span class="gw">لم يكتمل</span>' : ''}</td></tr>`).join('') || `<tr><td colspan="${H.length + 4}">لا توجد طالبات هنا.</td></tr>`) + '</tbody>';
   const at = all.map(s => s.at).filter(Boolean).sort().pop();
-  $('nt').innerHTML = `متوسط التحريري في ${P === 'p1' ? 'الفترة الأولى' : 'الفترة الثانية'}: <b>${avg(all, P)}</b> من ٣٠، بدون الغائبات.${at ? ` <small>آخر تحديث للدرجات: ${hijri(at)}</small>` : ''}`;
+  $('nt').innerHTML = `<span class="np">الضغط على الأرقام يفتح صفحة الطالبة نفسها، وأي كتابة أو رفع هناك يُحفظ باسمها.<br></span>متوسط التحريري في ${P === 'p1' ? 'الفترة الأولى' : 'الفترة الثانية'}: <b>${avg(all, P)}</b> من ٣٠، بدون الغائبات.${at ? ` <small>آخر تحديث للدرجات: ${hijri(at)}</small>` : ''}`;
 }
 $('fp').onclick = e => { if (e.target.dataset.p) { P = e.target.dataset.p; draw(); } };
 $('ff').onclick = e => { if (e.target.dataset.f) { F = e.target.dataset.f; draw(); } };
@@ -106,7 +110,7 @@ function period(s, p) {
 const full = s => period(s, 'p1') + period(s, 'p2') + `<div class="pr" style="--c:var(--d)"><h3>النهائي</h3><div style="height:8px"></div>${tbl(['الفترة الأولى', 'الفترة الثانية', 'متوسط الفترتين (١٠٠)'], [[N(sum(s, 'p1')), N(sum(s, 'p2')), N((sum(s, 'p1') + sum(s, 'p2')) / 2) + (miss(s, 'p1') || miss(s, 'p2') ? '<br><span class="gw">لم يكتمل</span>' : '')]])}</div>` + s.items.filter(i => i.n).map(i => `<div class="tn" style="margin-top:14px"><b>${esc(i.t)}</b><span>ملاحظة المعلمة</span><p>${esc(i.n)}</p></div>`).join('') + (s.at ? `<p><small>آخر تحديث للدرجات: ${hijri(s.at)}</small></p>` : '');
 async function student(id) {
   const s = ST.find(x => x.id === id); open1 = id; $('dn').textContent = s.name;
-  $('db').innerHTML = `<small>${esc(CL.find(c => c.id === s.class).name)}</small>` + (s.items.length ? full(s) : '<p>لا توجد درجات مرصودة لها.</p>');
+  $('db').innerHTML = `<small>${esc(CL.find(c => c.id === s.class).name)}</small> <span class="np">· صفحتها: ${dg4(s)}</span>` + (s.items.length ? full(s) : '<p>لا توجد درجات مرصودة لها.</p>');
   $('ph').innerHTML = s.photos ? '<small>جارٍ تحميل صورة الاختبار العملي…</small>' : ''; $('dg').showModal(); $('dg').scrollTop = 0;
   if (s.photos) try { const a = await rpc('api_t_practical', {p_token: tok(), p_student: id}); if (open1 === id) $('ph').innerHTML = '<h2 style="margin:14px 0 0">عملها في الاختبار العملي</h2>' + a.map((u, k) => `<img src="${esc(u)}" alt="عمل الطالبة ${ar(k + 1)}">`).join(''); } catch (e) { if (open1 === id) msg('ph', 'e', err(e)); }
 }
