@@ -557,7 +557,7 @@ async function tview(code) {
       ${vbox('tv', t.submitted_at ? 'استبدال الفيديو' : '')}
       <div id="tm"></div><button class="btn" id="tsave">⬆ حفظ ورفع الفيديو</button>
       ${t.submitted_at ? `<div class="msg o">سُلِّم الفيديو ✓ — ${dayName(t.submitted_at)} ${hijri(t.submitted_at)}</div>` : ''}
-      <div class="note"><b>النتيجة</b>لم تُنشر بعد. ستظهر هنا بعد أن تقيّم المعلمة فيديوكِ.</div>${peer}<div id="mycm"></div>`; mycm(code);
+      ${t.teacher_note ? `<div class="note"><b>ملاحظة المعلمة</b>${esc(t.teacher_note)}</div>` : '<div class="note"><b>النتيجة</b>لم تُنشر بعد. ستظهر هنا بعد أن تقيّم المعلمة فيديوكِ.</div>'}${peer}<div id="mycm"></div>`; mycm(code);
     $('tsave').onclick = async () => {
       const f = $('tv').files[0], title = $('ts').value.trim();
       if (!title) return msg($('tm'), 'e', 'اكتبي عنوان الفيديو.');
