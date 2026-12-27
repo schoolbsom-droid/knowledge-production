@@ -35,7 +35,7 @@ async function enter(student, pin) {
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
   if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
   $('p').value = ''; $('who').textContent = r.name + ' · ' + r.class; $('hi').textContent = 'أهلًا ' + r.name; $('login').hidden = true; $('app').hidden = false;
-  tab(+location.hash.slice(1) || 0);
+  tab(+location.hash.slice(1) || 0); notes();
 }
 $('out').onclick = async () => {
   if (BUSY) return; close(); await save();
@@ -50,11 +50,22 @@ function tab(t) {
   if (!(t >= 0 && t <= 6)) t = 0; close(); history.replaceState(null, '', '#' + t);
   $('ttl').textContent = TTL[t]; $('hm').classList.toggle('on', !t);
   for (let i = 0; i <= 6; i++) $('t' + i).hidden = i !== t;
+  if (!t && PIN && $('hn').firstChild) notes();   // تتحدّث الملاحظة عند الرجوع للرئيسية
   if (t === 1 && !$('t1').firstChild) openLab(1); else if (t === 2 && !$('t2').firstChild) openProj();
   else if (t === 3) NBUILT ||= Promise.all(['ا', 'a'].map(x => document.fonts.load('500 20px Rubik', x))).catch(() => {}).then(build);
   else if (t === 4 && !$('t4').firstChild) { hwin(); $('t4').innerHTML = '<iframe id="up" title="رفع صور المذكرة" src="homework.html?v=7"></iframe>'; }
   else if (t === 5) { if (!$('t5').querySelector('iframe')) practical(5); }   // من اختبرت «تم»، ومن لم تختبر تكتب الكود
   else if (t === 6) grades();
+}
+// «ملاحظات المذكرة» في الرئيسية: ملاحظة المعلمة إن وُجدت، وإلا حالة المذكرة في الفترة الثانية
+async function notes() {
+  const id = ME.student, [g, h] = await Promise.all([myGrades(), rpc('api_hw_mine', {p_student: id, p_pin: PIN})]).catch(() => [0]);
+  if (!g || ME.student !== id) return;
+  const i = g.items.find(i => i.t === 'الواجبات'); if (!i) return;
+  const v = i.p2, full = v === i.of, sent = h.items[0];
+  const t = i.n ? i.n : full ? `اكتملت مذكرتكِ ✓ ودرجة الواجبات ${ar(v)} من ${ar(i.of)}. أحسنتِ!` : typeof v === 'number' ? `درجة الواجبات ${ar(v)} من ${ar(i.of)}.`
+    : sent ? `وصلت مذكرتكِ بتاريخ ${hijri(sent.at)}، وتنتظر مراجعة المعلمة.` : v || 'لم تصل مذكرتكِ بعد. حلّيها هنا في الموقع ثم اضغطي «إرسال للمعلمة»، أو ارفعي صور حلّكِ على الورق.';
+  $('hn').innerHTML = `<div class="tn${full && !i.n ? ' ok' : ''}"><b>ملاحظات المذكرة</b><p>${esc(t)}</p>${full ? '' : '<button data-t="3">المذكرة الإلكترونية</button><button data-t="4">رفع المذكرة صور</button>'}</div>`; goto();
 }
 const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 $('hm').onclick = () => tab(0); goto();
