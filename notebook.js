@@ -27,13 +27,14 @@ $('go').onclick = login; $('p').onkeydown = e => { if (e.key === 'Enter') login(
 $('p').oninput = () => { if (en($('p').value).length === 4) login(); };
 const draft = () => 'nb_draft_' + ME.student;
 async function enter(student, pin) {
+  await DLP;
   if (typeof NB === 'undefined') throw 'لم يكتمل تحميل الصفحة، حدّثيها وحاولي مرة أخرى.';
   const r = await rpc('api_nb_load', {p_student: student}), cfg = await rpc('api_lab_cfg', {p_lab: 'notebook-g' + r.grade});
   VIS = cfg && Array.isArray(cfg.pages) && cfg.pages.length ? new Set(cfg.pages) : null;   // الصفحات التي اختارتها المعلمة
   ME = {student, pin: 'nb'};   // المذكرة الإلكترونية لا تصل إلا إلى ملفها
   PIN = pin; WHO = r; D = r.data || {}; sessionStorage.me = JSON.stringify({student, pin});
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
-  if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
+  if (SHUT) {} else if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
   $('p').value = ''; $('who').textContent = r.name + ' · ' + r.class; $('hi').textContent = 'أهلًا ' + r.name; $('login').hidden = true; $('app').hidden = false;
   tab(+location.hash.slice(1) || 0); notes();
 }
@@ -43,13 +44,30 @@ $('out').onclick = async () => {
   for (const k of ['me', 'nb', 'code', 'sid', 'nbproj', 'hwin']) sessionStorage.removeItem(k); onbeforeunload = null; history.replaceState(null, '', location.pathname + location.search); location.reload();
 };
 
+// ---------- موعد إقفال التسليم: من الخادم (app_settings: submit_deadline)، وتبقى «درجاتي» مفتوحة ----------
+let SHUT = false, DLINE = null;
+const DLP = rpc('api_deadline').then(d => { if (!d.at) return; DLINE = d.at; if (d.left <= 0) shut(); else if (d.left < 2e6) setTimeout(shut, d.left * 1000); dlCard(); }, () => {});
+async function shut() {
+  if (BUSY) return setTimeout(shut, 3000);   // يكتمل الإرسال الجاري أولًا
+  if (ME) { close(); await save(); }
+  SHUT = true; DIRTY = false; clearTimeout(timer);
+  for (const t of [2, 3, 4]) { const b = document.querySelector(`#t0 .tiles [data-t="${t}"]`); b.disabled = true; b.querySelector('small').textContent = 'انتهى وقت التسليم'; }
+  document.querySelector('#t0 .tiles [data-t="5"] small').textContent = 'درجتي'; $('t5').innerHTML = '';
+  dlCard(); if (ME && +location.hash.slice(1) !== 6) tab(0);
+}
+function dlCard() {
+  const d = new Date(DLINE), o = {timeZone: 'Asia/Riyadh'}, day = d.toLocaleDateString('ar', {...o, weekday: 'long'}), h = +d.toLocaleTimeString('en-GB', {...o, hour: '2-digit'}).slice(0, 2), m = d.toLocaleTimeString('en-GB', {...o, minute: '2-digit'}).padStart(2, '0');
+  const at = `${day} ${hijri(d)} الساعة ${ar((h % 12 || 12) + ':' + m)} ${h < 12 ? 'صباحًا' : h < 15 ? 'ظهرًا' : 'مساءً'}`;
+  $('dlc').innerHTML = `<div class="tn"><b>${SHUT ? 'انتهى وقت التسليم' : 'آخر موعد للتسليم'}</b><p>${SHUT ? 'أُقفل التسليم ' + at + '. يمكنكِ الاطلاع على «درجاتي».' : at + '، وبعده يُقفل التسليم.'}</p></div>`;
+}
+
 // ---------- الأزرار الستة ----------
 window.LABOFF = true;   // المعمل الافتراضي مغلق «انتهى»؛ لإعادة فتحه: false
 if (LABOFF) { const b = document.querySelector('#t0 [data-t="1"]'); b.disabled = true; b.querySelector('small').textContent = 'انتهى'; }
 const TTL = ['', 'المعمل الافتراضي', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي'];
 const hwin = () => sessionStorage.hwin = JSON.stringify({student: ME.student, pin: PIN});
 function tab(t) {
-  if (!(t >= 0 && t <= 6) || (t === 1 && LABOFF)) t = 0; close(); history.replaceState(null, '', '#' + t);
+  if (!(t >= 0 && t <= 6) || (t === 1 && LABOFF) || (SHUT && t > 1 && t < 5)) t = 0; close(); history.replaceState(null, '', '#' + t);
   $('ttl').textContent = TTL[t]; $('hm').classList.toggle('on', !t);
   for (let i = 0; i <= 6; i++) $('t' + i).hidden = i !== t;
   if (!t && PIN && $('hn').firstChild) notes();   // تتحدّث الملاحظة عند الرجوع للرئيسية
@@ -66,8 +84,8 @@ async function notes() {
   const i = g.items.find(i => i.t === 'الواجبات'); if (!i) return;
   const v = i.p2, full = v === i.of, sent = h.items[0];
   const t = i.n ? i.n : full ? `اكتملت مذكرتكِ ✓ ودرجة الواجبات ${ar(v)} من ${ar(i.of)}. أحسنتِ!` : typeof v === 'number' ? `درجة الواجبات ${ar(v)} من ${ar(i.of)}.`
-    : sent ? `وصلت مذكرتكِ بتاريخ ${hijri(sent.at)}، وتنتظر مراجعة المعلمة.` : v || 'لم تصل مذكرتكِ بعد. حلّيها هنا في الموقع ثم اضغطي «إرسال للمعلمة»، أو ارفعي صور حلّكِ على الورق.';
-  $('hn').innerHTML = `<div class="tn${full && !i.n ? ' ok' : ''}"><b>ملاحظات المذكرة</b><p>${esc(t)}</p>${full ? '' : '<button data-t="3">المذكرة الإلكترونية</button><button data-t="4">رفع المذكرة صور</button>'}</div>`; goto();
+    : sent ? `وصلت مذكرتكِ بتاريخ ${hijri(sent.at)}، وتنتظر مراجعة المعلمة.` : v || (SHUT && 'لم تصل مذكرتكِ قبل انتهاء وقت التسليم.') || 'لم تصل مذكرتكِ بعد. حلّيها هنا في الموقع ثم اضغطي «إرسال للمعلمة»، أو ارفعي صور حلّكِ على الورق.';
+  $('hn').innerHTML = `<div class="tn${full && !i.n ? ' ok' : ''}"><b>ملاحظات المذكرة</b><p>${esc(t)}</p>${full || SHUT ? '' : '<button data-t="3">المذكرة الإلكترونية</button><button data-t="4">رفع المذكرة صور</button>'}</div>`; goto();
 }
 const goto = () => document.querySelectorAll('#t0 [data-t],#t2 [data-t],#t5 [data-t]').forEach(b => b.onclick = () => tab(+b.dataset.t));
 $('hm').onclick = () => tab(0); goto();
@@ -78,7 +96,7 @@ async function practical(t) {
   try {
     const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => null)]);   // صور عملها هي فقط، وnull = تعذّر التحميل
     const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
-    if (typeof v !== 'number' && WHO.grade > 1) {
+    if (typeof v !== 'number' && WHO.grade > 1 && !SHUT) {
       hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=4"></iframe>';
     }
     el.innerHTML = '<div class="pr"><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
@@ -140,7 +158,7 @@ function dirty() {
   $('st').textContent = 'جارٍ الحفظ…'; clearTimeout(timer); timer = setTimeout(save, 1500);
 }
 async function save() {
-  clearTimeout(timer); if (saving) await saving; if (!DIRTY || !ME) return;
+  clearTimeout(timer); if (saving) await saving; if (!DIRTY || !ME || SHUT) return;
   DIRTY = false;
   saving = rpc('api_nb_save', {p_student: ME.student, p_data: D}).then(
     () => { if (!DIRTY) { localStorage.removeItem(draft()); count(); } },
