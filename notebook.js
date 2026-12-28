@@ -44,10 +44,12 @@ $('out').onclick = async () => {
 };
 
 // ---------- الأزرار الستة ----------
+window.LABOFF = true;   // المعمل الافتراضي مغلق «انتهى»؛ لإعادة فتحه: false
+if (LABOFF) { const b = document.querySelector('#t0 [data-t="1"]'); b.disabled = true; b.querySelector('small').textContent = 'انتهى'; }
 const TTL = ['', 'المعمل الافتراضي', 'المشروع', 'المذكرة الإلكترونية', 'رفع المذكرة صور', 'الاختبار العملي', 'درجاتي'];
 const hwin = () => sessionStorage.hwin = JSON.stringify({student: ME.student, pin: PIN});
 function tab(t) {
-  if (!(t >= 0 && t <= 6)) t = 0; close(); history.replaceState(null, '', '#' + t);
+  if (!(t >= 0 && t <= 6) || (t === 1 && LABOFF)) t = 0; close(); history.replaceState(null, '', '#' + t);
   $('ttl').textContent = TTL[t]; $('hm').classList.toggle('on', !t);
   for (let i = 0; i <= 6; i++) $('t' + i).hidden = i !== t;
   if (!t && PIN && $('hn').firstChild) notes();   // تتحدّث الملاحظة عند الرجوع للرئيسية
@@ -77,11 +79,11 @@ async function practical(t) {
     const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => null)]);   // صور عملها هي فقط، وnull = تعذّر التحميل
     const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
     if (typeof v !== 'number' && WHO.grade > 1) {
-      hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=3"></iframe>';
+      hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=4"></iframe>';
     }
     el.innerHTML = '<div class="pr"><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
       ? `<div class="big">تم ✓ ${ar(v)} من ${ar(i.of)}</div><p>أنجزتِ الاختبار العملي، ولا يلزمكِ كتابة كود.</p>` : `<p><b>${esc(v || 'لم تُرصد درجتكِ بعد')}</b></p>`)
-      + (WHO.grade > 1 ? '<button data-t="1">المعمل الافتراضي للتدريب</button>' : '')
+      + (WHO.grade > 1 ? (LABOFF ? '<button disabled>المعمل الافتراضي: انتهى</button>' : '<button data-t="1">المعمل الافتراضي للتدريب</button>') : '')
       + (!ph ? '<h2 class="ph">تعذّر تحميل الصور</h2><p>تأكدي من الإنترنت ثم حاولي مرة أخرى.</p><button data-re>إعادة المحاولة</button>' : ph.length ? `<h2 class="ph">${ph.length > 1 ? 'صور عملكِ في الاختبار' : 'صورة عملكِ في الاختبار'}</h2>` + ph.map((s, k) => `<img src="${esc(s)}" alt="عملكِ في الاختبار العملي ${ar(k + 1)}">`).join('') : '') + '</section></div>'; goto();
     const re = el.querySelector('[data-re]'); if (re) re.onclick = () => practical(t);
   } catch (e) { el.innerHTML = `<div class="pr"><section id="pe${t}"></section></div>`; msg('pe' + t, 'e', err(e)); }

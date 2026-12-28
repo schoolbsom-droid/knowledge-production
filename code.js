@@ -76,6 +76,7 @@ async function run() {
 }
 $('run').onclick = run;
 $('full').onclick = () => parent.tab(1);
+if (parent.LABOFF) { $('full').disabled = true; $('full').textContent = 'المعمل الافتراضي: انتهى'; }
 (async () => {
   if (parent === window) return location.replace('notebook.html#5');   // الدخول بالأرقام من الصفحة الرئيسية
   try {
