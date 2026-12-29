@@ -44,7 +44,7 @@ body{background:var(--bg)}header{background:var(--d)}header p{color:#fff}section
 <section id="lk" hidden><h2>صفحاتكِ الأخرى</h2><div class="f" style="margin:0"><a class="pick" style="border:1px solid;padding:6px 14px" href="homework-teacher.html">مذكرات الواجبات</a><a class="pick" style="border:1px solid;padding:6px 14px" href="video-teacher.html">مشروع الفيديو</a><a class="pick" style="border:1px solid;padding:6px 14px" href="store-teacher.html">مشروع المتجر</a></div></section>
 </main>
 <dialog id="dg" aria-labelledby="dn"><div class="top"><h2 id="dn" style="margin:0"></h2><button class="s" id="dx">إغلاق</button></div><div id="db"></div><div id="ph"></div></dialog>
-<script src="homework.js?v=6"></script>
+<script src="homework.js?v=9"></script>
 <script>
 let CL = [], ST = [], C = 0, P = 'p2', F = 'all', open1 = 0;
 const tok = v => { try { return v === undefined ? sessionStorage.getItem('ttok') : v ? sessionStorage.setItem('ttok', v) : sessionStorage.removeItem('ttok'); } catch (e) {} };
@@ -85,7 +85,7 @@ function draw() {
   $('fp').innerHTML = [['p1', 'الفترة الأولى'], ['p2', 'الفترة الثانية']].map(x => `<button class="${x[0] === P ? 'on' : ''}" aria-pressed="${x[0] === P}" data-p="${x[0]}">${x[1]}</button>`).join('');
   $('ff').innerHTML = [['all', 'الكل'], ['miss', 'درجاتهن ناقصة'], ['away', 'غائبات عن التحريري']].map(x => `<button class="s ${x[0] === F ? 'on' : ''}" aria-pressed="${x[0] === F}" data-f="${x[0]}">${x[1]} (${ar(all.filter(fl[x[0]]).length)})</button>`).join('');
   const H = (all.find(s => s.items.length) || {items: []}).items;
-  $('tb').innerHTML = `<thead><tr><th>م</th><th class="nm">الطالبة</th><th class="np">آخر ٤ أرقام<small>تفتح صفحتها</small></th>${H.map(i => `<th>${esc(i.t)}<small>من ${ar(i.of)}</small></th>`).join('')}<th>المجموع<small>من ${ar(H.reduce((a, i) => a + i.of, 0))}</small></th></tr></thead><tbody>`
+  $('tb').innerHTML = `<thead><tr><th>م</th><th class="nm">الطالبة</th><th class="np">آخر ٤ أرقام<small>تفتح صفحتها</small></th>${H.map(i => `<th>${esc(i.t)}<small>من ${ar(maxOf(i, P))}</small></th>`).join('')}<th>المجموع<small>من ${ar(H.reduce((a, i) => a + maxOf(i, P), 0))}</small></th></tr></thead><tbody>`
     + (l.map((s, k) => `<tr><td>${ar(k + 1)}</td><td class="nm"><button data-s="${s.id}">${esc(s.name)}</button></td><td class="np">${dg4(s)}</td>${H.map(h => `<td>${cell(it(s, h.t)[P])}</td>`).join('')}<td class="tt">${N(sum(s, P))}${miss(s, P) ? '<br><span class="gw">لم يكتمل</span>' : ''}</td></tr>`).join('') || `<tr><td colspan="${H.length + 4}">لا توجد طالبات هنا.</td></tr>`) + '</tbody>';
   const at = all.map(s => s.at).filter(Boolean).sort().pop();
   $('nt').innerHTML = `<span class="np">الضغط على الأرقام يفتح صفحة الطالبة نفسها، وأي كتابة أو رفع هناك يُحفظ باسمها.<br></span>متوسط التحريري في ${P === 'p1' ? 'الفترة الأولى' : 'الفترة الثانية'}: <b>${avg(all, P)}</b> من ٣٠، بدون الغائبات.${at ? ` <small>آخر تحديث للدرجات: ${hijri(at)}</small>` : ''}`;
@@ -103,7 +103,7 @@ function period(s, p) {
   const after = num(t.b) ? Math.min(30, r2(t.b + (t.g || 0))) : t.i;
   let h = '<h4>الاختبار التحريري</h4>' + (rows.length ? tbl(['الاختبار', ...q.map((x, i) => 'س' + ar(i + 1)), 'الدرجة (٣٠)'], rows) : `<p>${num(rec) && !num(t.i) ? 'درجة مرصودة دون تفصيل في السجل.' : 'لا توجد ورقة أساسية لها.'}</p>`);
   h += '<h4>التحسين</h4>' + (num(t.i) ? tbl(['قبل', 'اختبار التحسين (٣٠)', 'المكافأة', 'بعد'], [[num(t.b) ? N(t.b) : 'لا توجد', N(t.i), num(t.g) ? N(t.g) : '-', N(after)]]) : '<p>لم تدخل اختبار تحسين.</p>');
-  h += '<h4>درجات الفترة</h4>' + tbl([...s.items.map(i => `${esc(i.t.replace('الاختبار ', ''))} (${ar(i.of)})`), `المجموع (${ar(s.items.reduce((a, i) => a + i.of, 0))})`], [[...s.items.map(i => cell(i[p]) + (g2 && p === 'p2' && i.t === 'المشروع' && num(i.p2) ? '<br><span class="gw">مبدئية</span>' : '')), N(sum(s, p)) + (miss(s, p) ? '<br><span class="gw">لم يكتمل</span>' : '')]]);
+  h += '<h4>درجات الفترة</h4>' + tbl([...s.items.map(i => `${esc(i.t.replace('الاختبار ', ''))} (${ar(maxOf(i, p))})`), `المجموع (${ar(s.items.reduce((a, i) => a + maxOf(i, p), 0))})`], [[...s.items.map(i => cell(i[p]) + (g2 && p === 'p2' && i.t === 'المشروع' && num(i.p2) ? '<br><span class="gw">مبدئية</span>' : '')), N(sum(s, p)) + (miss(s, p) ? '<br><span class="gw">لم يكتمل</span>' : '')]]);
   if (num(after) && num(rec) && r2(after) !== r2(rec)) h += `<p class="gw">${rec > after ? `اعتُمدت الدرجة الأفضل ${N(rec)}، وفي سجل الاختبار ${N(after)}.` : `تنبيه: التحريري المرصود ${N(rec)}، وفي سجل الاختبار ${N(after)}. تحتاج اعتمادكِ.`}</p>`;
   return `<div class="pr" style="--c:var(--${p === 'p1' ? 'a' : 'b'})"><h3>${p === 'p1' ? 'الفترة الأولى' : 'الفترة الثانية'}</h3>${h}</div>`;
 }

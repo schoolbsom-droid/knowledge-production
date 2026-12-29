@@ -82,8 +82,8 @@ async function notes() {
   const id = ME.student, [g, h] = await Promise.all([myGrades(), rpc('api_hw_mine', {p_student: id, p_pin: PIN})]).catch(() => [0]);
   if (!g || ME.student !== id) return;
   const i = g.items.find(i => i.t === 'الواجبات'); if (!i) return;
-  const v = i.p2, full = v === i.of, sent = h.items[0];
-  const t = i.n ? i.n : full ? `اكتملت مذكرتكِ ✓ ودرجة الواجبات ${ar(v)} من ${ar(i.of)}. أحسنتِ!` : typeof v === 'number' ? `درجة الواجبات ${ar(v)} من ${ar(i.of)}.`
+  const v = i.p2, of = maxOf(i, 'p2'), full = v === of, sent = h.items[0];
+  const t = i.n ? i.n : full ? `اكتملت مذكرتكِ ✓ ودرجة الواجبات ${ar(v)} من ${ar(of)}. أحسنتِ!` : typeof v === 'number' ? `درجة الواجبات ${ar(v)} من ${ar(of)}.`
     : sent ? `وصلت مذكرتكِ بتاريخ ${hijri(sent.at)}، وتنتظر مراجعة المعلمة.` : v || (SHUT && 'لم تصل مذكرتكِ قبل انتهاء وقت التسليم.') || 'لم تصل مذكرتكِ بعد. حلّيها هنا في الموقع ثم اضغطي «إرسال للمعلمة»، أو ارفعي صور حلّكِ على الورق.';
   $('hn').innerHTML = `<div class="tn${full && !i.n ? ' ok' : ''}"><b>ملاحظات المذكرة</b><p>${esc(t)}</p>${full || SHUT ? '' : '<button data-t="3">المذكرة الإلكترونية</button><button data-t="4">رفع المذكرة صور</button>'}</div>`; goto();
 }
