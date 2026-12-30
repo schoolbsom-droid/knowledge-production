@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 240">
+<defs>
+  <radialGradient id="pk" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#c93d74"/><stop offset=".45" stop-color="#ec8fb3"/><stop offset="1" stop-color="#fbd3e2"/></radialGradient>
+  <radialGradient id="lv" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#7a5fc0"/><stop offset=".45" stop-color="#ad9be3"/><stop offset="1" stop-color="#e4dcf8"/></radialGradient>
+  <radialGradient id="pc" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#d9654a"/><stop offset=".45" stop-color="#f5a98c"/><stop offset="1" stop-color="#fde0d3"/></radialGradient>
+  <linearGradient id="lf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9c9a4"/><stop offset="1" stop-color="#6f9a78"/></linearGradient>
+  <linearGradient id="wr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7d7e5"/><stop offset=".5" stop-color="#fff4f8"/><stop offset="1" stop-color="#efc3d6"/></linearGradient>
+  <!-- وردة: طبقات بتلات حول المركز -->
+  <g id="rose">
+    <circle r="30" fill="currentColor" opacity=".18"/>
+    <g fill="currentColor" opacity=".55">
+      <ellipse rx="15" ry="24" transform="rotate(0) translate(0 -12)"/><ellipse rx="15" ry="24" transform="rotate(72) translate(0 -12)"/><ellipse rx="15" ry="24" transform="rotate(144) translate(0 -12)"/><ellipse rx="15" ry="24" transform="rotate(216) translate(0 -12)"/><ellipse rx="15" ry="24" transform="rotate(288) translate(0 -12)"/>
+    </g>
+    <g fill="currentColor" opacity=".8">
+      <ellipse rx="11" ry="16" transform="rotate(36) translate(0 -8)"/><ellipse rx="11" ry="16" transform="rotate(108) translate(0 -8)"/><ellipse rx="11" ry="16" transform="rotate(180) translate(0 -8)"/><ellipse rx="11" ry="16" transform="rotate(252) translate(0 -8)"/><ellipse rx="11" ry="16" transform="rotate(324) translate(0 -8)"/>
+    </g>
+    <path d="M-9 2a10 10 0 0 1 17-8a7 7 0 0 1-6 13a5 5 0 0 1-4-8" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-15 8a17 17 0 0 0 28 2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <path id="leaf" d="M0 0C10-8 28-8 40 0C28 8 10 8 0 0Z"/>
+</defs>
+<!-- الأوراق خلف الورد -->
+<g fill="url(#lf)">
+  <use xlink:href="#leaf" transform="translate(70 120) rotate(-150)"/>
+  <use xlink:href="#leaf" transform="translate(170 120) rotate(-30)"/>
+  <use xlink:href="#leaf" transform="translate(84 92) rotate(-125) scale(.9)"/>
+  <use xlink:href="#leaf" transform="translate(158 92) rotate(-55) scale(.9)"/>
+  <use xlink:href="#leaf" transform="translate(120 70) rotate(-90) scale(.75)"/>
+</g>
+<g stroke="#8fb08c" stroke-width="1.4" fill="none"><path d="M120 150L96 52M120 150L148 50M120 150L64 76M120 150L178 78"/></g>
+<g fill="#fff" stroke="#e8c4d6" stroke-width="1"><circle cx="96" cy="52" r="4"/><circle cx="148" cy="50" r="4"/><circle cx="64" cy="76" r="3.5"/><circle cx="178" cy="78" r="3.5"/><circle cx="104" cy="60" r="3"/><circle cx="140" cy="58" r="3"/><circle cx="72" cy="88" r="2.6"/><circle cx="170" cy="90" r="2.6"/></g>
+<!-- الورد -->
+<use xlink:href="#rose" transform="translate(84 112) scale(.82)" style="color:#b39ee8"/>
+<use xlink:href="#rose" transform="translate(156 112) scale(.82)" style="color:#f2a184"/>
+<use xlink:href="#rose" transform="translate(120 84) scale(.86)" style="color:#f08db5"/>
+<use xlink:href="#rose" transform="translate(102 130) scale(.95)" style="color:#e0679a"/>
+<use xlink:href="#rose" transform="translate(140 132) scale(.9)" style="color:#9d86dc"/>
+<!-- الغلاف والشريطة -->
+<path d="M78 142L120 228L162 142Q120 160 78 142Z" fill="url(#wr)" stroke="#e9bfd2" stroke-width="1.5"/>
+<path d="M98 150L120 222L120 156Z" fill="#fbe6ef" opacity=".8"/>
+<g fill="#d9467f">
+  <path d="M120 176C104 164 90 168 94 178C98 188 112 182 120 176Z"/>
+  <path d="M120 176C136 164 150 168 146 178C142 188 128 182 120 176Z"/>
+  <path d="M117 178L106 206L114 204L120 182Z"/><path d="M123 178L134 206L126 204L120 182Z"/>
+  <circle cx="120" cy="177" r="5" fill="#b03a6e"/>
+</g>
+</svg>

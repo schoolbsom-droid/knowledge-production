@@ -12,7 +12,8 @@
 body{font-family:Tajawal,Tahoma,sans-serif;color:var(--ink);background:radial-gradient(circle at 20% 0,#fde6f0,transparent 45%),radial-gradient(circle at 90% 30%,#ece6fb,transparent 40%),var(--bg);min-height:100vh;line-height:1.8}
 main{max-width:560px;margin:auto;padding:28px 16px 48px}
 header{text-align:center}
-.top{width:96px;height:auto;margin-bottom:6px}
+.top{width:150px;height:150px;margin-bottom:-6px;animation:sway 4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 h1{font-size:clamp(30px,8vw,42px);font-weight:800;color:var(--rose);line-height:1.3}
 .sub{font-size:18px;font-weight:500;color:var(--lav)}
 .box{background:#fff;border-radius:22px;padding:22px 18px;margin-top:22px;box-shadow:0 8px 30px rgba(176,58,110,.12);text-align:center}
@@ -60,7 +61,7 @@ footer{text-align:center;font-size:13px;color:#9b8ca4;margin-top:30px}
 <body>
 <main>
   <header>
-    <svg class="top" viewBox="0 0 120 100" aria-hidden="true"><g fill="#f3a9c8"><circle cx="40" cy="38" r="17"/><circle cx="80" cy="38" r="17"/><circle cx="60" cy="24" r="17"/></g><g fill="#c9b6ec"><circle cx="30" cy="58" r="13"/><circle cx="90" cy="58" r="13"/></g><circle cx="60" cy="44" r="15" fill="#e0679a"/><path d="M48 62l12 32 12-32z" fill="#f6d2e2"/><path d="M52 66q8 6 16 0" stroke="#b03a6e" stroke-width="3" fill="none"/></svg>
+    <img class="top" src="mom/bouquet.svg" alt="" aria-hidden="true">
     <h1>رسالة شكر لأمي</h1>
     <div class="sub">إلى كل أمٍّ تستحق التقدير</div>
   </header>
