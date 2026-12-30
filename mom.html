@@ -42,6 +42,17 @@ button:active,.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a2753}
 .cert{width:100%;border-radius:14px;margin-top:18px;box-shadow:0 6px 22px rgba(80,40,90,.18);display:block;-webkit-touch-callout:default}
 .hint{font-size:14px;color:#8d7d97;text-align:center;margin-top:10px}
 footer{text-align:center;font-size:13px;color:#9b8ca4;margin-top:30px}
+.tease{margin-bottom:18px}
+.mini{position:relative;width:150px;height:96px;margin:4px auto 14px;border-radius:12px;background:#fbe3ee;box-shadow:0 8px 20px rgba(176,58,110,.18);animation:wob 2.6s ease-in-out infinite}
+.mf{position:absolute;inset:0 0 auto;height:58%;background:#f6c9dc;clip-path:polygon(0 0,100% 0,50% 100%)}
+.ms{position:absolute;top:42%;left:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:#d9467f;color:#fff;font-weight:800;font-size:22px;line-height:40px;box-shadow:0 0 0 5px rgba(255,255,255,.6)}
+.big{font-size:23px;font-weight:800;color:var(--rose)}
+.rot{min-height:58px;font-size:18px;font-weight:500;color:var(--ink);margin-top:6px;transition:opacity .5s}
+.rot.h{opacity:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.chips span{background:#fbf1f6;border:1px solid #f1d6e3;border-radius:999px;padding:4px 12px;font-size:14px;color:#7b5470}
+@keyframes wob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.mini{animation:none}}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 @media print{body{background:#fff}main>*:not(.letter),.letter>*:not(.cert){display:none!important}.letter{display:block!important}.cert{box-shadow:none;border-radius:0}@page{size:A4 landscape;margin:0}main{max-width:none;padding:0}}
 </style>
@@ -55,6 +66,12 @@ footer{text-align:center;font-size:13px;color:#9b8ca4;margin-top:30px}
   </header>
 
   <section class="box" id="start">
+    <div class="tease">
+      <div class="mini" aria-hidden="true"><div class="mf"></div><div class="ms">?</div></div>
+      <div class="big">هناك ظرفٌ مختوم ينتظركِ 💌</div>
+      <div class="rot" id="rot" aria-live="polite">خلف كل طالبة متفوّقة… أمٌّ عظيمة</div>
+      <div class="chips"><span>🌸 رسالة كُتبت لكِ وحدكِ</span><span>🏅 شهادة امتنان باسمكِ</span><span>🔒 لا يفتحه أحدٌ غيركِ</span></div>
+    </div>
     <p>اكتبي آخر ٤ أرقام من السجل المدني لابنتكِ، وافتحي ظرفكِ 💌</p>
     <form id="f"><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="آخر ٤ أرقام من السجل المدني" placeholder="••••">
       <div class="row"><button type="submit">ابحثي عن ظرفي</button></div></form>
@@ -96,6 +113,10 @@ const MSG = [
   'عزيزتي أمّ {n}، تميّز ابنتكِ في المهارات الرقمية يحكي عن بيتٍ يحب العلم ويشجّع عليه. شكرًا لمتابعتكِ وحرصكِ، ومع الرسالة شهادة امتنان باسمكِ.'];
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>';
 let R = [];
+// عبارات تشويقية تتبدّل في الصفحة الأولى
+const TEASE = ['خلف كل طالبة متفوّقة… أمٌّ عظيمة', 'تعبكِ لم يذهب سدى، وهذه الرسالة دليل', 'كلماتٌ من القلب كُتبت لكِ أنتِ', 'هل تعرفين ماذا كتبت المعلمة عنكِ؟', 'أربعة أرقام فقط… وتنفتح المفاجأة'];
+let ti = 0;
+setInterval(() => { const e = $('rot'); e.classList.add('h'); setTimeout(() => { e.textContent = TEASE[ti = (ti + 1) % TEASE.length]; e.classList.remove('h'); }, 500); }, 3200);
 
 $('pin').oninput = e => e.target.value = en(e.target.value).slice(0, 4);
 $('f').onsubmit = async e => {
