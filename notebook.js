@@ -32,7 +32,7 @@ async function enter(student, pin) {
   const r = await rpc('api_nb_load', {p_student: student}), cfg = await rpc('api_lab_cfg', {p_lab: 'notebook-g' + r.grade});
   VIS = cfg && Array.isArray(cfg.pages) && cfg.pages.length ? new Set(cfg.pages) : null;   // الصفحات التي اختارتها المعلمة
   ME = {student, pin: 'nb'};   // المذكرة الإلكترونية لا تصل إلا إلى ملفها
-  PIN = pin; WHO = r; D = r.data || {}; sessionStorage.me = JSON.stringify({student, pin});
+  PIN = pin; WHO = r; D = r.data || {}; sessionStorage.me = JSON.stringify({student, pin}); reopen2();
   let old = null; try { old = JSON.parse(localStorage[draft()]); } catch (e) {}
   if (SHUT) {} else if (old && (!r.at || old.at > Date.parse(r.at))) { D = old.d; dirty(); } else localStorage.removeItem(draft());
   $('p').value = ''; $('who').textContent = r.name + ' · ' + r.class; $('hi').textContent = 'أهلًا ' + r.name; $('login').hidden = true; $('app').hidden = false;
@@ -45,20 +45,27 @@ $('out').onclick = async () => {
 };
 
 // ---------- موعد إقفال التسليم: من الخادم (app_settings: submit_deadline)، وتبقى «درجاتي» مفتوحة ----------
-let SHUT = false, DLINE = null;
-const DLP = rpc('api_deadline').then(d => { if (!d.at) return; DLINE = d.at; if (d.left <= 0) shut(); else if (d.left < 2e6) setTimeout(shut, d.left * 1000); dlCard(); }, () => {});
+let SHUT = false, PSHUT = false, DLINE = null, DL = {}, G2 = false;
+const DLP = rpc('api_deadline').then(d => { DL = d; if (!d.at) return; DLINE = d.at; if (d.left <= 0) shut(); else if (d.left < 2e6) setTimeout(shut, d.left * 1000); dlCard(); }, () => {});
 async function shut() {
   if (BUSY) return setTimeout(shut, 3000);   // يكتمل الإرسال الجاري أولًا
   if (ME) { close(); await save(); }
-  SHUT = true; DIRTY = false; clearTimeout(timer);
-  for (const t of [2, 3, 4]) { const b = document.querySelector(`#t0 .tiles [data-t="${t}"]`); b.disabled = true; b.querySelector('small').textContent = 'انتهى وقت التسليم'; }
+  SHUT = PSHUT = true; G2 = false; DIRTY = false; clearTimeout(timer);
+  for (const t of [2, 3, 4]) { const b = document.querySelector(`#t0 .tiles [data-t="${t}"]`), m = b.querySelector('small'); m.dataset.o ??= m.textContent; b.disabled = true; m.textContent = 'انتهى وقت التسليم'; }
   document.querySelector('#t0 .tiles [data-t="5"] small').textContent = 'درجتي'; $('t5').innerHTML = '';
   dlCard(); if (ME && +location.hash.slice(1) !== 6) tab(0);
+}
+// فتح إضافي لثاني متوسط فقط (submit_deadline_g2): المذكرة والصور والمشروع؛ المعمل والاختبار العملي يبقيان مغلقين
+function reopen2() {
+  if (!SHUT || WHO.grade !== 2 || !(DL.g2_left > 0)) return;
+  SHUT = false; G2 = true; DLINE = DL.g2_at;
+  for (const t of [2, 3, 4]) { const b = document.querySelector(`#t0 .tiles [data-t="${t}"]`), m = b.querySelector('small'); b.disabled = false; if (m.dataset.o) m.textContent = m.dataset.o; }
+  if (DL.g2_left < 2e6) setTimeout(shut, DL.g2_left * 1000); dlCard();
 }
 function dlCard() {
   const d = new Date(DLINE), o = {timeZone: 'Asia/Riyadh'}, day = d.toLocaleDateString('ar', {...o, weekday: 'long'}), h = +d.toLocaleTimeString('en-GB', {...o, hour: '2-digit'}).slice(0, 2), m = d.toLocaleTimeString('en-GB', {...o, minute: '2-digit'}).padStart(2, '0');
   const at = `${day} ${hijri(d)} الساعة ${ar((h % 12 || 12) + ':' + m)} ${h < 12 ? 'صباحًا' : h < 15 ? 'ظهرًا' : 'مساءً'}`;
-  $('dlc').innerHTML = `<div class="tn"><b>${SHUT ? 'انتهى وقت التسليم' : 'آخر موعد للتسليم'}</b><p>${SHUT ? 'أُقفل التسليم ' + at + '. يمكنكِ الاطلاع على «درجاتي».' : at + '، وبعده يُقفل التسليم.'}</p></div>`;
+  $('dlc').innerHTML = `<div class="tn"><b>${SHUT ? 'انتهى وقت التسليم' : G2 ? 'ملاحظة: يُغلق التسليم اليوم الساعة ٩ مساءً' : 'آخر موعد للتسليم'}</b><p>${SHUT ? 'أُقفل التسليم ' + at + '. يمكنكِ الاطلاع على «درجاتي».' : G2 ? 'فُتح التسليم لطالبات ثاني متوسط حتى ' + at + ': المذكرة الإلكترونية، ورفع المذكرة صور، والمشروع. المعمل والاختبار العملي مغلقان.' : at + '، وبعده يُقفل التسليم.'}</p></div>`;
 }
 
 // ---------- الأزرار الستة ----------
@@ -96,7 +103,7 @@ async function practical(t) {
   try {
     const [g, ph] = await Promise.all([myGrades(), rpc('api_my_practical', {p_student: ME.student, p_pin: PIN}).catch(() => null)]);   // صور عملها هي فقط، وnull = تعذّر التحميل
     const i = g.items.find(i => i.t === 'الاختبار العملي') || {}, v = i.p2;
-    if (typeof v !== 'number' && WHO.grade > 1 && !SHUT) {
+    if (typeof v !== 'number' && WHO.grade > 1 && !PSHUT) {
       hwin(); return el.innerHTML = '<iframe title="الاختبار العملي" allow="clipboard-write" src="code.html?v=4"></iframe>';
     }
     el.innerHTML = '<div class="pr"><section><h2>الاختبار العملي · الفترة الثانية</h2>' + (typeof v === 'number'
